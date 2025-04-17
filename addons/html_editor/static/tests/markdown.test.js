@@ -256,6 +256,16 @@ describe("inline code", () => {
         });
     });
 
+    test("should create an empty inline code when their is no text in between two backtics", async () => {
+        await testEditor({
+            contentBefore: "<p>a`[]b</p>",
+            stepFunction: async (editor) => insertText(editor, "`"),
+            contentAfterEdit:
+                '<p>a\ufeff<code class="o_inline_code">\ufeff[]\ufeff</code>\ufeffb</p>',
+            contentAfter: '<p>a<code class="o_inline_code">[]</code>b</p>',
+        });
+    });
+
     test("should not apply inline code when selection spans multiple block elements", async () => {
         await testEditor({
             contentBefore: "<p>a[b</p><p>cd</p><p>e]f</p>",
