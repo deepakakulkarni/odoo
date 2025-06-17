@@ -86,6 +86,12 @@ class Im_LivechatChannel(models.Model):
         "CHECK(max_sessions > 0)", "Concurrent session number should be greater than zero."
     )
 
+    def web_read(self, specification: dict[str, dict]) -> list[dict]:
+        user_context = specification.get("user_ids", {}).get("context", {})
+        if len(self) == 1 and user_context.pop("add_livechat_channel_ctx", None):
+            user_context["im_livechat_channel_id"] = self.id
+        return super().web_read(specification)
+
     def _are_you_inside(self):
         for channel in self:
             channel.are_you_inside = self.env.user in channel.user_ids
@@ -113,13 +119,15 @@ class Im_LivechatChannel(models.Model):
         "user_ids.livechat_ongoing_session_count",
     )
     def _compute_remaining_session_capacity(self):
+        count = self._get_ongoing_session_count_by_agent_livechat_channel(self.user_ids)
         for channel in self:
-            total_capacity = channel.max_sessions * len(channel.user_ids)
-            capacity = total_capacity - sum(channel.user_ids.mapped("livechat_ongoing_session_count"))
+            users = channel.user_ids
             if channel.block_assignment_during_call:
-                users_in_call = channel.user_ids.filtered(lambda u: u.livechat_is_in_call)
-                for user in users_in_call:
-                    capacity -= channel.max_sessions - user.livechat_ongoing_session_count
+                users = users.filtered(lambda u: not u.livechat_is_in_call)
+            total_capacity = channel.max_sessions * len(users)
+            capacity = total_capacity - sum(
+                count.get((user.partner_id, channel), 0) for user in users
+            )
             channel.remaining_session_capacity = max(capacity, 0)
 
     @api.depends(
@@ -157,18 +165,7 @@ class Im_LivechatChannel(models.Model):
         if livechat_channels := self.filtered(lambda c: c.max_sessions_mode == "limited"):
             possible_users = users if users is not None else livechat_channels.user_ids
             limited_users = possible_users.filtered(lambda user: "online" in user.im_status)
-            counts = {
-                (partner, livechat_channels): count
-                for (partner, livechat_channels, count) in self.env["discuss.channel"]._read_group(
-                    [
-                        ("livechat_operator_id", "in", limited_users.partner_id.ids),
-                        ("livechat_end_dt", "=", False),
-                        ("last_interest_dt", ">=", fields.Datetime.now() - timedelta(minutes=15)),
-                    ],
-                    groupby=["livechat_operator_id", "livechat_channel_id"],
-                    aggregates=["__count"],
-                )
-            }
+            counts = self._get_ongoing_session_count_by_agent_livechat_channel(limited_users)
 
         def is_available(user, channel):
             return (
@@ -188,6 +185,25 @@ class Im_LivechatChannel(models.Model):
                 lambda user, livechat_channel=livechat_channel: is_available(user, livechat_channel)
             )
         return operators_by_livechat_channel
+
+    def _get_ongoing_session_count_by_agent_livechat_channel(self, users=None):
+        counts = self.env["im_livechat.channel.member.history"]._read_group(
+            [
+                ("member_id", "!=", False),
+                ("channel_id.livechat_end_dt", "=", False),
+                ("partner_id", "in", users.partner_id.ids),
+                "|",
+                (
+                    "channel_id.last_interest_dt",
+                    ">=",
+                    fields.Datetime.now() - timedelta(minutes=15),
+                ),
+                ("member_id.rtc_session_ids", "!=", False),
+            ],
+            groupby=["partner_id", "session_livechat_channel_id"],
+            aggregates=["__count"],
+        )
+        return {(partner, channel): count for (partner, channel, count) in counts}
 
     @api.depends('rule_ids.chatbot_script_id')
     def _compute_chatbot_script_count(self):
