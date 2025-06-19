@@ -582,6 +582,7 @@ export class LinkPlugin extends Plugin {
         this.restoreSavePoint = this.dependencies.history.makeSavePoint();
         const props = {
             document: this.document,
+            containerElement: selection.anchorNode.parentElement,
             linkElement,
             isImage: isImage,
             onApply: (...args) => {
@@ -799,9 +800,8 @@ export class LinkPlugin extends Plugin {
             }
         } else {
             const closestLinkElement = closestElement(selection.anchorNode, "A");
-            const isLinkEditable = this.delegateTo(
-                "is_link_editable_predicates",
-                closestLinkElement) || false;
+            const isLinkEditable =
+                this.delegateTo("is_link_editable_predicates", closestLinkElement) || false;
             if (closestLinkElement && closestLinkElement.isContentEditable) {
                 if (closestLinkElement !== this.linkInDocument || !this.currentOverlay.isOpen) {
                     this.openLinkTools(closestLinkElement);
@@ -855,6 +855,7 @@ export class LinkPlugin extends Plugin {
         }
         cursors.restore();
         this.linkInDocument = null;
+        this.dependencies.selection.focusEditable();
         this.dependencies.history.addStep();
     }
 

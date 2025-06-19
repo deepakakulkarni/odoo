@@ -161,3 +161,27 @@ test("link redirection should be prefixed for url of website pages only", async 
     await click(".o-we-linkpopover a");
     expect.verifySteps([]);
 });
+
+test("Focus should be on label when adding with empty URL ", async () => {
+    const { editor } = await setupEditor("<p>ab[]</p>");
+    await insertText(editor, "/link");
+    await animationFrame();
+    expect(".active .o-we-command-name").toHaveText("Link");
+    await click(".o-we-command-name:first");
+    await animationFrame();
+    expect(".o-we-linkpopover").toHaveCount(1);
+    expect(".o-we-linkpopover input.o_we_label_link").toBeFocused({
+        message: "should focus label input by default",
+    });
+});
+
+test("Focus should be on URL when label is present", async () => {
+    await setupEditor('<p>this is a <a href="http://test.com/">li[]nk</a></p>');
+    await animationFrame();
+    await click(".o_we_edit_link");
+    expect(".o-we-linkpopover").toHaveCount(1);
+    await animationFrame();
+    expect(".o-we-linkpopover input.o_we_href_input_link").toBeFocused({
+        message: "should focus label input by default, when we don't have a label",
+    });
+});
