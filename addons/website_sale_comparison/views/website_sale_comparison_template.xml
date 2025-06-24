@@ -242,7 +242,7 @@
                                             <a class="o_product_comparison_table" t-att-href="product.website_url">
                                                 <span t-out="combination_info['display_name']"></span><br/>
                                             </a>
-                                            <span class="o_comparison_price" t-if="not combination_info['prevent_zero_price_sale']">
+                                            <span class="o_comparison_price" t-if="not combination_info['hide_price']">
                                                 <strong>Price:</strong>
                                                 <span t-out="combination_info['price']"
                                                       t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
@@ -264,10 +264,12 @@
                                                 </small>
                                             </span>
                                             <div class="text-center">
-                                                <a t-if="combination_info['prevent_zero_price_sale']"
-                                                   t-att-href="website.contact_us_button_url + '?subject=' + combination_info['display_name']"
-                                                   class="btn btn-primary btn_cta">
-                                                   Contact Us
+                                                <a
+                                                    t-if="combination_info['prevent_zero_price_sale']"
+                                                    t-att-href="website.contact_us_link_url + '?subject=' + combination_info['display_name']"
+                                                    class="btn btn-primary btn_cta"
+                                                >
+                                                    Contact Us
                                                 </a>
                                                 <button
                                                     t-else=""

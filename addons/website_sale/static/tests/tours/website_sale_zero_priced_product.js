@@ -8,7 +8,7 @@ registry.category('web_tour.tours').add('website_sale_contact_us_button', {
         },
         {
             content: "Zero-priced product should be unavailable",
-            trigger: '#product_unavailable',
+            trigger: '#contact_us_wrapper',
         },
         {
             content: "Price should be hidden",
