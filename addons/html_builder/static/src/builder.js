@@ -23,6 +23,7 @@ import { useSnippets } from "@html_builder/snippets/snippet_service";
 import { setBuilderCSSVariables } from "@html_builder/utils/utils_css";
 import { withSequence } from "@html_editor/utils/resource";
 import { getHtmlStyle } from "@html_editor/utils/formatting";
+import { localization } from "@web/core/l10n/localization";
 
 export class Builder extends Component {
     static template = "html_builder.Builder";
@@ -167,6 +168,7 @@ export class Builder extends Component {
                 dropImageAsAttachment: true,
                 getAnimateTextConfig: () => ({ editor: this.editor, editorBus: this.editorBus }),
                 cleanEmptyStructuralContainers: false,
+                direction: localization.direction || "ltr",
             },
             this.env.services
         );
