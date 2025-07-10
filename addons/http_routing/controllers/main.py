@@ -17,6 +17,14 @@ class Routing(Home):
             modules += mods.split(',')
         return WebClient().translations(hash, mods=','.join(modules), lang=lang)
 
+    @http.route(website=True)
+    def web_change_password(self):
+        return super().web_change_password()
+
+    @http.route(website=True)
+    def web_change_password_submit(self, current_password, new_password, confirm_new_password):
+        return super().web_change_password_submit(current_password, new_password, confirm_new_password)
+
 
 class SessionWebsite(Session):
 

@@ -1001,15 +1001,6 @@ class ResUsers(models.Model):
         }
 
     @check_identity
-    def preference_change_password(self):
-        return {
-            'type': 'ir.actions.act_window',
-            'target': 'new',
-            'res_model': 'change.password.own',
-            'view_mode': 'form',
-        }
-
-    @check_identity
     def api_key_wizard(self):
         return {
             'type': 'ir.actions.act_window',
@@ -1490,27 +1481,6 @@ class ChangePasswordUser(models.TransientModel):
         # don't keep temporary passwords in the database longer than necessary
         self.write({'new_passwd': False})
 
-
-class ChangePasswordOwn(models.TransientModel):
-    _name = 'change.password.own'
-    _description = "User, change own password wizard"
-    _transient_max_hours = 0.1
-
-    new_password = fields.Char(string="New Password")
-    confirm_password = fields.Char(string="New Password (Confirmation)")
-
-    @api.constrains('new_password', 'confirm_password')
-    def _check_password_confirmation(self):
-        if self.confirm_password != self.new_password:
-            raise ValidationError(_("The new password and its confirmation must be identical."))
-
-    @check_identity
-    def change_password(self):
-        self.env.user._change_password(self.new_password)
-        self.unlink()
-        # reload to avoid a session expired error
-        # would be great to update the session id in-place, but it seems dicey
-        return {'type': 'ir.actions.client', 'tag': 'reload'}
 
 # API keys support
 API_KEY_SIZE = 20 # in bytes

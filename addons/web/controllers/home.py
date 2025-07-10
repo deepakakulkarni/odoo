@@ -175,6 +175,34 @@ class Home(http.Controller):
 
         return request.redirect(self._login_redirect(uid))
 
+    @http.route('/web/change_password', type='http', auth='user', methods=['GET', 'HEAD'], readonly=False)
+    def web_change_password(self):
+        return request.render('web.change_password', self._prepare_web_change_password_layout_values())
+
+    @http.route('/web/change_password', type='http', auth='user', methods=['POST'], readonly=False)
+    def web_change_password_submit(self, current_password, new_password, confirm_new_password):
+        values = self._prepare_web_change_password_layout_values()
+        if new_password != confirm_new_password:
+            values['error'] = _('The new password and its confirmation must be identical.')
+        else:
+            try:
+                request.env['res.users'].change_password(current_password, new_password)
+            except odoo.exceptions.AccessDenied:
+                values['error'] = _('The current password you provided is incorrect. Your password was not changed.')
+            except odoo.exceptions.UserError as e:
+                values['error'] = str(e)
+
+        if not values.get('error'):
+            values['message'] = _('Your password has been successfully changed.')
+            # update session token so the user does not get logged out (cache cleared by passwd change)
+            request.session.should_rotate = True
+        return request.render('web.change_password', values)
+
+    def _prepare_web_change_password_layout_values(self):
+        """ This method is meant to be overridden by dependencies to add values in the layout of the
+         change password form. """
+        return {'error': '', 'message': ''}
+
     @http.route('/web/health', type='http', auth='none', save_session=False)
     def health(self, db_server_status=False):
         health_info = {'status': 'pass'}
