@@ -680,6 +680,34 @@ class TestProcRule(TransactionCase):
         self.assertEqual(orderpoint_list_view.qty_to_order, 0)
         self.assertFalse(orderpoint_list_view.product_id)
 
+    def test_orderpoint_deadline_date(self):
+        """ Test that the deadline date is correctly computed. """
+        self.product.is_storable = True
+        self.env['stock.quant'].create({
+            'product_id': self.product.id,
+            'location_id': self.env.ref('stock.stock_location_stock').id,
+            'quantity': 20,
+        })
+        orderpoint = self.env['stock.warehouse.orderpoint'].create({
+            'product_id': self.product.id,
+            'product_min_qty': 10,
+            'product_max_qty': 50,
+        })
+        delivery_date = datetime.today() + timedelta(days=15)
+        stock_move = self.env['stock.move'].create({
+            'product_id': self.product.id,
+            'product_uom': self.product.uom_id.id,
+            'product_uom_qty': 15,
+            'location_id': self.ref('stock.stock_location_stock'),
+            'location_dest_id': self.ref('stock.stock_location_customers'),
+            'date': delivery_date,
+        })
+        self.assertEqual(orderpoint.deadline_date, False)
+        stock_move._action_confirm()
+        self.assertEqual(orderpoint.deadline_date, delivery_date.date())
+        self.env.company.horizon_days = 10
+        self.assertEqual(orderpoint.deadline_date, False)
+
 
 class TestProcRuleLoad(TransactionCase):
     def setUp(cls):
