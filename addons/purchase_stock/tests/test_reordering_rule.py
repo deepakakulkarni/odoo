@@ -1551,3 +1551,40 @@ class TestReorderingRule(TransactionCase):
         self.assertRecordValues(purchase_order_line, [
             {'product_uom_qty': 100, 'move_dest_ids': [delivery.move_ids.id, delivery.backorder_ids.move_ids.id]}
         ])
+
+    def test_supplier_placeholder(self):
+        warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.user.id)], limit=1)
+        route = self.env['stock.route'].create({
+            'name': 'Buy',
+            'rule_ids': [
+                (0, False, {
+                    'name': 'Buy',
+                    'location_dest_id': warehouse.lot_stock_id.id,
+                    'action': 'buy',
+                    'picking_type_id': self.env.ref('stock.picking_type_in').id,
+                }),
+            ],
+        })
+        vendor = self.env['res.partner'].create({
+            'name': 'Placeholder Vendor',
+            'email': 'placeholdervendor@example.com',
+        })
+        product = self.env['product.product'].create({
+            'name': 'Placeholder Product',
+            'is_storable': True,
+            'route_ids': [(4, route.id)],
+        })
+        self.env['product.supplierinfo'].create({
+            'product_id': product.id,
+            'partner_id': vendor.id,
+            'min_qty': 10,
+            'price': 50,
+        })
+
+        orderpoint = self.env['stock.warehouse.orderpoint'].create({
+            'product_id': product.id,
+            'product_min_qty': 2,
+            'product_max_qty': 4,
+        })
+
+        self.assertEqual(orderpoint.supplier_id_placeholder, 'Placeholder Vendor (10.0 Units - $\xa050.00)')

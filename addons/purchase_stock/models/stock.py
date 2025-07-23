@@ -113,13 +113,15 @@ class StockReturnPicking(models.TransientModel):
 class StockWarehouseOrderpoint(models.Model):
     _inherit = "stock.warehouse.orderpoint"
 
-    show_supplier = fields.Boolean('Show supplier column', compute='_compute_show_suppplier')
+    show_supplier = fields.Boolean('Show supplier column', compute='_compute_show_supplier')
     supplier_id = fields.Many2one(
         'product.supplierinfo', string='Vendor Pricelist', check_company=True,
         domain="['|', ('product_id', '=', product_id), '&', ('product_id', '=', False), ('product_tmpl_id', '=', product_tmpl_id)]")
+    supplier_id_placeholder = fields.Char(compute='_compute_supplier_id_placeholder')
     vendor_id = fields.Many2one(related='supplier_id.partner_id', string="Vendor")
+    effective_vendor_id = fields.Many2one('res.partner', search='_search_effective_vendor_id', store=False, help='Either the vendor set directly or the one computed to be used by this replenishment')
     purchase_visibility_days = fields.Float(default=0.0, help="Visibility Days applied on the purchase routes.")
-    product_supplier_id = fields.Many2one('res.partner', compute='_compute_product_supplier_id', store=True, string='Product Supplier')
+    available_vendor = fields.Many2one('res.partner', string='Available Vendor', search='_search_available_vendor', store=False, help="Any vendor on the product's pricelist")
 
     @api.depends('product_id.purchase_order_line_ids.product_qty', 'product_id.purchase_order_line_ids.state', 'supplier_id', 'supplier_id.product_uom_id', 'product_id.seller_ids', 'product_id.seller_ids.product_uom_id')
     def _compute_qty_to_order_computed(self):
@@ -132,17 +134,24 @@ class StockWarehouseOrderpoint(models.Model):
     def _compute_lead_days(self):
         return super()._compute_lead_days()
 
+    @api.onchange('supplier_id')
+    def _set_new_route_from_supplier(self):
+        for orderpoint in self:
+            if not orderpoint.route_id and orderpoint.supplier_id:
+                orderpoint.route_id = self.env['stock.rule'].search([('action', '=', 'buy')])[0].route_id
+
+    @api.onchange('route_id')
+    def _clear_supplier_if_no_route(self):
+        for orderpoint in self:
+            if not orderpoint.route_id:
+                orderpoint.supplier_id = False
+
     def _compute_visibility_days(self):
         res = super()._compute_visibility_days()
         for orderpoint in self:
             if 'buy' in orderpoint.rule_ids.mapped('action'):
                 orderpoint.visibility_days = orderpoint.purchase_visibility_days
         return res
-
-    @api.depends('product_tmpl_id', 'product_tmpl_id.seller_ids', 'product_tmpl_id.seller_ids.sequence', 'product_tmpl_id.seller_ids.partner_id')
-    def _compute_product_supplier_id(self):
-        for orderpoint in self:
-            orderpoint.product_supplier_id = orderpoint.product_tmpl_id.seller_ids.sorted('sequence')[:1].partner_id.id
 
     def _set_visibility_days(self):
         res = super()._set_visibility_days()
@@ -163,13 +172,46 @@ class StockWarehouseOrderpoint(models.Model):
                 orderpoint.days_to_order = orderpoint.company_id.days_to_purchase
         return res
 
-    @api.depends('route_id')
-    def _compute_show_suppplier(self):
+    @api.depends('route_id', 'route_id_placeholder')
+    def _compute_show_supplier(self):
         buy_route = []
         for res in self.env['stock.rule'].search_read([('action', '=', 'buy')], ['route_id']):
             buy_route.append(res['route_id'][0])
         for orderpoint in self:
-            orderpoint.show_supplier = orderpoint.route_id.id in buy_route
+            orderpoint.show_supplier = (orderpoint.route_id.id in buy_route) or (orderpoint._get_default_route().id in buy_route)
+
+    @api.depends('route_id', 'route_id_placeholder')
+    def _compute_supplier_id_placeholder(self):
+        for orderpoint in self:
+            default_supplier = orderpoint._get_default_supplier()
+            orderpoint.supplier_id_placeholder = default_supplier.display_name if default_supplier else ''
+
+    def _get_default_supplier(self):
+        self.ensure_one()
+        if self.show_supplier:
+            return self._get_default_rule()._get_matching_supplier(
+                self.product_id, self.qty_to_order, self.product_uom, self.company_id, {}
+            )
+        else:
+            return self.env['product.supplierinfo']
+
+    def _get_effective_supplier(self):
+        self.ensure_one()
+        return self.supplier_id if self.supplier_id else self._get_default_supplier()
+
+    def _search_effective_vendor_id(self, operator, value):
+        vendors = self.env['res.partner'].search([('id', operator, value)])
+        orderpoints = self.env['stock.warehouse.orderpoint'].search([]).filtered(
+            lambda orderpoint: orderpoint._get_effective_supplier().partner_id in vendors
+        )
+        return [('id', 'in', orderpoints.ids)]
+
+    def _search_available_vendor(self, operator, value):
+        vendors = self.env['res.partner'].search([('id', operator, value)])
+        orderpoints = self.env['stock.warehouse.orderpoint'].search([]).filtered(
+            lambda orderpoint: orderpoint.product_id._prepare_sellers().mapped('partner_id') & vendors
+        )
+        return [('id', 'in', orderpoints.ids)]
 
     def action_view_purchase(self):
         """ This function returns an action that display existing
@@ -247,18 +289,14 @@ class StockWarehouseOrderpoint(models.Model):
             res[orderpoint.id] += product_uom_qty
         return res
 
-    def _set_default_route_id(self):
+    def _get_default_route(self):
         route_ids = self.env['stock.rule'].search([
             ('action', '=', 'buy')
         ]).route_id
-        for orderpoint in self:
-            route_id = orderpoint.rule_ids.route_id & route_ids
-            if not orderpoint.product_id.seller_ids:
-                continue
-            if not route_id:
-                continue
-            orderpoint.route_id = route_id[0].id
-        return super()._set_default_route_id()
+        route_id = self.rule_ids.route_id & route_ids
+        if self.product_id.seller_ids and route_id:
+            return route_id[0]
+        return super()._get_default_route()
 
 
 class StockLot(models.Model):

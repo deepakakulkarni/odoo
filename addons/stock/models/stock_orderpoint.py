@@ -77,8 +77,9 @@ class StockWarehouseOrderpoint(models.Model):
 
     rule_ids = fields.Many2many('stock.rule', string='Rules used', compute='_compute_rules')
     lead_days_date = fields.Date(compute='_compute_lead_days')
-    route_id = fields.Many2one(
-        'stock.route', string='Route', domain="[('product_selectable', '=', True)]")
+    route_id = fields.Many2one('stock.route', string='Route', domain="[('product_selectable', '=', True)]")
+    route_id_placeholder = fields.Char(compute='_compute_route_id_placeholder')
+    effective_route_id = fields.Many2one('stock.route', search='_search_effective_route_id', store=False, help='Either the route set directly or the one computed to be used by this replenishment')
     qty_on_hand = fields.Float('On Hand', readonly=True, compute='_compute_qty', digits='Product Unit')
     qty_forecast = fields.Float('Forecast', readonly=True, compute='_compute_qty', digits='Product Unit')
     qty_to_order = fields.Float('To Order', compute='_compute_qty_to_order', inverse='_inverse_qty_to_order', search='_search_qty_to_order', digits='Product Unit')
@@ -135,6 +136,23 @@ class StockWarehouseOrderpoint(models.Model):
             orderpoint.rule_ids = rule_ids
             rules_cache[cache_key] = rule_ids
         (self - orderpoints_to_compute).rule_ids = False
+
+    @api.depends('product_id', 'product_id.categ_id', 'product_id.route_ids', 'product_id.categ_id.route_ids', 'location_id')
+    def _compute_route_id_placeholder(self):
+        for orderpoint in self:
+            default_route = orderpoint._get_default_route()
+            orderpoint.route_id_placeholder = default_route.display_name if default_route else ''
+
+    def _get_effective_route(self):
+        self.ensure_one()
+        return self.route_id if self.route_id else self._get_default_route()
+
+    def _search_effective_route_id(self, operator, value):
+        routes = self.env['stock.route'].search([('id', operator, value)])
+        orderpoints = self.env['stock.warehouse.orderpoint'].search([]).filtered(
+            lambda orderpoint: orderpoint._get_effective_route() in routes
+        )
+        return [('id', 'in', orderpoints.ids)]
 
     @api.depends('product_max_qty')
     def _compute_product_min_qty(self):
@@ -377,11 +395,8 @@ class StockWarehouseOrderpoint(models.Model):
             qty_to_order = self._get_multiple_rounded_qty(qty_to_order)
         return qty_to_order
 
-    def _set_default_route_id(self):
-        """ Write the `route_id` field on `self`. This method is intendend to be called on the
-        orderpoints generated when openning the replenish report.
-        """
-        self = self.filtered(lambda o: not o.route_id)
+    def _get_default_route(self):
+        self.ensure_one()
         rules_groups = self.env['stock.rule']._read_group([
             '|', ('route_id.product_selectable', '!=', False),
             ('route_id.product_categ_selectable', '!=', False),
@@ -390,8 +405,16 @@ class StockWarehouseOrderpoint(models.Model):
             ('route_id.active', '!=', False)
         ], ['location_dest_id', 'route_id'])
         for location_dest, route in rules_groups:
-            orderpoints = self.filtered(lambda o: not o.route_id and route in (o.product_id.route_ids | o.product_id.categ_id.route_ids) and o.location_id.id == location_dest.id)
-            orderpoints.route_id = route
+            if route in (self.product_id.route_ids | self.product_id.categ_id.route_ids) and self.location_id == location_dest:
+                return route
+        return self.env['stock.route']
+
+    def _get_default_rule(self):
+        self.ensure_one()
+        return self.env['procurement.group']._get_rule(self.product_id, self.location_id, {
+            'route_ids': self.route_id,
+            'warehouse_id': self.warehouse_id,
+        })
 
     def _get_lead_days_values(self):
         self.ensure_one()
@@ -540,8 +563,6 @@ class StockWarehouseOrderpoint(models.Model):
                 orderpoint_values_list.append(orderpoint_values)
 
         orderpoints = self.env['stock.warehouse.orderpoint'].with_user(SUPERUSER_ID).create(orderpoint_values_list)
-        for orderpoint in orderpoints:
-            orderpoint._set_default_route_id()
         return action
 
     def action_remove_manual_qty_to_order(self):
