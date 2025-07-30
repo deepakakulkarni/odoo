@@ -217,6 +217,20 @@ def to_pdf_stream(attachment) -> io.BytesIO:
     _logger.warning("mimetype (%s) not recognized for %s", attachment.mimetype, attachment)
 
 
+def extract_page(attachment, num_page=0) -> io.BytesIO | None:
+    """Exctract a specific page form an attachement pdf"""
+    pdf_stream = to_pdf_stream(attachment)
+    if not pdf_stream:
+        return
+    pdf = PdfFileReader(pdf_stream)
+    page = pdf.getPage(num_page)
+    pdf_writer = PdfFileWriter()
+    pdf_writer.addPage(page)
+    stream = io.BytesIO()
+    pdf_writer.write(stream)
+    return stream
+
+
 def add_banner(pdf_stream, text=None, logo=False, thickness=SENTINEL):
     """ Add a banner on a PDF in the upper right corner, with Odoo's logo (optionally).
 

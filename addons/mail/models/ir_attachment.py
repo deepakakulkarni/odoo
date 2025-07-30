@@ -2,7 +2,7 @@
 
 import contextlib
 
-from odoo import _, models
+from odoo import _, models, fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tools.misc import limited_field_access_token, verify_limited_field_access_token
 from odoo.addons.mail.tools.discuss import Store
@@ -10,6 +10,13 @@ from odoo.addons.mail.tools.discuss import Store
 
 class IrAttachment(models.Model):
     _inherit = 'ir.attachment'
+
+    thumbnail = fields.Image()
+    has_thumbnail = fields.Boolean(compute="_compute_has_thumbnail")
+
+    def _compute_has_thumbnail(self):
+        for a in self:
+            a.has_thumbnail = bool(a.thumbnail)
 
     def _has_attachments_ownership(self, attachment_tokens):
         """ Checks if the current user has ownership of all attachments in the recordset.
@@ -93,6 +100,8 @@ class IrAttachment(models.Model):
             Store.One("thread", [], as_thread=True),
             "type",
             "url",
+            "has_thumbnail",
+            Store.Attr("thumbnail_access_token", lambda a: a._get_thumbnail_token()),
         ]
 
     def _get_ownership_token(self):
@@ -104,3 +113,7 @@ class IrAttachment(models.Model):
         """
         self.ensure_one()
         return limited_field_access_token(self, field_name="id", scope="attachment_ownership")
+
+    def _get_thumbnail_token(self):
+        self.ensure_one()
+        return limited_field_access_token(self, "thumbnail", scope="binary")

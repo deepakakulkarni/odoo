@@ -1,9 +1,11 @@
 import { fields, Record } from "@mail/core/common/record";
 import { assignDefined } from "@mail/utils/common/misc";
 import { rpc } from "@web/core/network/rpc";
+import { imageUrl, url } from "@web/core/utils/urls";
 
 import { FileModelMixin } from "@web/core/file_viewer/file_model";
 import { _t } from "@web/core/l10n/translation";
+import { generatePdfThumbnail } from "@mail/utils/common/pdf_thumbnail";
 
 export class Attachment extends FileModelMixin(Record) {
     static _name = "ir.attachment";
@@ -23,11 +25,29 @@ export class Attachment extends FileModelMixin(Record) {
     thread = fields.One("Thread", { inverse: "attachments" });
     /** @type {string} */
     raw_access_token;
+    /** @type {string} */
+    thumbnail_access_token;
     res_name;
     message = fields.One("mail.message", { inverse: "attachment_ids" });
     /** @type {string} */
     ownership_token;
     create_date = fields.Datetime();
+    has_thumbnail = fields.Attr(undefined, {
+        onUpdate() {
+            if (this.isPdf && !this.has_thumbnail) {
+                this.setPdfThumbnail();
+            }
+        },
+    });
+
+    get thumbnailUrl() {
+        return imageUrl(
+            "ir.attachment",
+            this.id,
+            "thumbnail",
+            assignDefined({ unique: this.checksum }, { access_token: this.thumbnail_access_token })
+        );
+    }
 
     get gifPaused() {
         return this.thread ? !this.thread.isFocused : !this.composer?.isFocused;
@@ -75,6 +95,24 @@ export class Attachment extends FileModelMixin(Record) {
 
     get previewName() {
         return this.voice ? _t("Voice Message") : this.name || "";
+    }
+
+    async setPdfThumbnail(width = 180, height = 110) {
+        const route = url(
+            `/mail/attachment/first_page/${this.id}`,
+            assignDefined({}, { access_token: this.ownership_token })
+        );
+        const { thumbnail } = await generatePdfThumbnail(route, {
+            width,
+            height,
+            stripBase64Prefix: true,
+        });
+        if (thumbnail) {
+            rpc(
+                `/mail/attachment/${this.id}/update_thumbnail`,
+                assignDefined({ thumbnail }, { access_token: this.ownership_token })
+            );
+        }
     }
 }
 
