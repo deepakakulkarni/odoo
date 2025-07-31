@@ -266,6 +266,48 @@ registry.category("web_tour.tours").add("test_pos_restaurant_course", {
         ].flat(),
 });
 
+registry.category("web_tour.tours").add("test_pos_restaurant_default_course", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            FloorScreen.clickTable("5"),
+            ProductScreen.clickDisplayedProduct("Coca-Cola"),
+            ProductScreen.clickDisplayedProduct("Water"),
+            {
+                trigger: '.order-course-name:eq(0) > span:contains("Starter")',
+            },
+            // if both categories are selected, the default course should be first one
+            ProductScreen.clickDisplayedProduct("Test Multi Category Product"),
+            {
+                trigger: negate('.order-course-name:eq(1) > span:contains("Main")'),
+            },
+            ProductScreen.clickDisplayedProduct("Bruschetta"),
+            {
+                trigger: '.order-course-name:eq(1) > span:contains("Main")',
+            },
+            ProductScreen.clickDisplayedProduct("Wholemeal loaf"),
+            {
+                trigger: '.order-course-name:eq(2) > span:contains("Course 3")',
+            },
+            ProductScreen.clickOrderButton(),
+            FloorScreen.clickTable("2"),
+            ProductScreen.clickDisplayedProduct("Coca-Cola"),
+            {
+                trigger: '.order-course-name:eq(0) > span:contains("Starter")',
+            },
+            ProductScreen.clickCourseButton(),
+            ProductScreen.clickDisplayedProduct("Wholemeal loaf"),
+            {
+                trigger: '.order-course-name:eq(1) > span:contains("Course 2")',
+            },
+            ProductScreen.clickDisplayedProduct("Bruschetta"),
+            {
+                trigger: '.order-course-name:eq(2) > span:contains("Main")',
+            },
+        ].flat(),
+});
+
 registry.category("web_tour.tours").add("OrderTrackingTour", {
     steps: () =>
         [
