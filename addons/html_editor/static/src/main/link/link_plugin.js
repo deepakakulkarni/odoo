@@ -262,6 +262,15 @@ export class LinkPlugin extends Plugin {
         split_element_block_overrides: this.handleSplitBlock.bind(this),
         insert_line_break_element_overrides: this.handleInsertLineBreak.bind(this),
         delete_image_overrides: this.deleteImageLink.bind(this),
+
+        /** Processors */
+        to_inline_code_processors: (node) => {
+            for (const btn of selectElements(node, "A.btn")) {
+                const link = this.createLink(btn.getAttribute("href"));
+                link.append(...btn.childNodes);
+                btn.replaceWith(link);
+            }
+        },
     };
 
     setup() {
@@ -767,9 +776,8 @@ export class LinkPlugin extends Plugin {
             }
         } else {
             const closestLinkElement = closestElement(selection.anchorNode, "A");
-            const isLinkEditable = this.delegateTo(
-                "is_link_editable_predicates",
-                closestLinkElement) || false;
+            const isLinkEditable =
+                this.delegateTo("is_link_editable_predicates", closestLinkElement) || false;
             if (closestLinkElement && closestLinkElement.isContentEditable) {
                 if (closestLinkElement !== this.linkInDocument || !this.currentOverlay.isOpen) {
                     this.openLinkTools(closestLinkElement);
