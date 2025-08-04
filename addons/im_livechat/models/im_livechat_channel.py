@@ -401,11 +401,11 @@ class Im_LivechatChannel(models.Model):
 
         # 1) only consider operators in the list to choose from
         operator_statuses = [
-            s for s in operator_statuses if s['livechat_operator_id'] in set(operators.partner_id.ids)
+            s for s in operator_statuses if s['partner_id'] in set(operators.partner_id.ids)
         ]
 
         # 2) try to select an inactive op, i.e. one w/ no active status (no recent chat)
-        active_op_partner_ids = {s['livechat_operator_id'] for s in operator_statuses}
+        active_op_partner_ids = {s['partner_id'] for s in operator_statuses}
         candidates = operators.filtered(lambda o: o.partner_id.id not in active_op_partner_ids)
         if candidates:
             return random.choice(candidates)
@@ -413,7 +413,7 @@ class Im_LivechatChannel(models.Model):
         # 3) otherwise select least active ops, based on status ordering (count + in_call)
         best_status = operator_statuses[0]
         best_status_op_partner_ids = {
-            s['livechat_operator_id']
+            s['partner_id']
             for s in operator_statuses
             if (s['count'], s['in_call']) == (best_status['count'], best_status['in_call'])
         }
@@ -461,26 +461,32 @@ class Im_LivechatChannel(models.Model):
                   JOIN discuss_channel_member member ON (member.id = s.channel_member_id)
                   GROUP BY member.partner_id
             )
-            SELECT COUNT(DISTINCT c.id), COALESCE(rtc.nbr, 0) > 0 as in_call, c.livechat_operator_id
-            FROM discuss_channel c
-            LEFT OUTER JOIN mail_message m ON c.id = m.res_id AND m.model = 'discuss.channel'
-            LEFT OUTER JOIN operator_rtc_session rtc ON rtc.partner_id = c.livechat_operator_id
-            WHERE c.channel_type = 'livechat' AND c.create_date > ((now() at time zone 'UTC') - interval '24 hours')
+            SELECT COUNT(DISTINCT h.channel_id), COALESCE(rtc.nbr, 0) > 0 as in_call, h.partner_id
+            FROM im_livechat_channel_member_history h
+            LEFT OUTER JOIN discuss_channel c ON h.channel_id = c.id
+            LEFT OUTER JOIN mail_message m ON h.channel_id = m.res_id AND m.model = 'discuss.channel'
+            LEFT OUTER JOIN operator_rtc_session rtc ON rtc.partner_id = h.partner_id
+            WHERE c.create_date > ((now() at time zone 'UTC') - interval '24 hours')
             AND (
                 c.livechat_end_dt IS NULL
                 OR m.create_date > ((now() at time zone 'UTC') - interval '30 minutes')
             )
-            AND c.livechat_operator_id in %s
-            GROUP BY c.livechat_operator_id, rtc.nbr
-            ORDER BY COUNT(DISTINCT c.id) < 2 OR rtc.nbr IS NULL DESC, COUNT(DISTINCT c.id) ASC, rtc.nbr IS NULL DESC""",
+            AND h.partner_id in %s
+            GROUP BY h.partner_id, rtc.nbr
+            ORDER BY COUNT(DISTINCT h.channel_id) < 2 OR rtc.nbr IS NULL DESC,
+                     COUNT(DISTINCT h.channel_id) ASC,
+                     rtc.nbr IS NULL DESC""",
             (tuple(users.partner_id.ids),)
         )
         operator_statuses = self.env.cr.dictfetchall()
         # Try to match the previous operator
         if previous_operator_id in users.partner_id.ids:
             previous_operator_status = next(
-                (status for status in operator_statuses if status['livechat_operator_id'] == previous_operator_id),
-                None
+                (
+                    status for status in operator_statuses
+                        if status['partner_id'] == previous_operator_id
+                ),
+                None,
             )
             if not previous_operator_status or previous_operator_status['count'] < 2 or not previous_operator_status['in_call']:
                 previous_operator_user = next(
