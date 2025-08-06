@@ -20,6 +20,13 @@ class AccountMoveSend(models.AbstractModel):
 
         return {'email'}
 
+    @api.model
+    def _get_move_constraints(self, move):
+        constraints = super()._get_move_constraints(move)
+        if move.company_id.peppol_activate_self_billing_sending and move._is_exportable_as_self_invoice():
+            constraints.pop('not_sale_document', None)
+        return constraints
+
     # -------------------------------------------------------------------------
     # ALERTS
     # -------------------------------------------------------------------------
@@ -156,9 +163,21 @@ class AccountMoveSend(models.AbstractModel):
                     invoice_data['error'] = _('The partner is missing Peppol EAS and/or Endpoint identifier.')
                     continue
 
-                if self.env['res.partner']._get_peppol_verification_state(partner.peppol_endpoint, partner.peppol_eas, invoice_data['invoice_edi_format']) != 'valid':
+                if (
+                    invoice_data['invoice_edi_format'] not in partner._get_peppol_formats()
+                    or not (participant_id := partner._get_peppol_participant_id(partner.peppol_eas, partner.peppol_endpoint))
+                    or (service_group_response := partner._get_peppol_participant_service_group_response(participant_id)) is None
+                    or not partner._check_peppol_participant_is_valid(service_group_response)
+                ):
                     invoice.peppol_move_state = 'error'
                     invoice_data['error'] = _('Please verify partner configuration in partner settings.')
+                    continue
+
+                document_type_to_check = partner._get_peppol_document_type_identifier(invoice_data['invoice_edi_format'], is_credit_note=invoice.move_type.endswith('refund'), is_self_billed=invoice.is_purchase_document())
+
+                if not partner._get_best_accepted_document_type(document_type_to_check, partner._get_peppol_accepted_document_types(service_group_response)):
+                    invoice.peppol_move_state = 'error'
+                    invoice_data['error'] = _('The partner has indicated it does not accept this document type, so you cannot send this invoice via Peppol.')
                     continue
 
                 if not self._is_applicable_to_move('peppol', invoice, **invoice_data):

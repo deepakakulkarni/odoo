@@ -31,6 +31,8 @@ class PeppolConfigWizard(models.TransientModel):
     account_peppol_proxy_state = fields.Selection(related='company_id.account_peppol_proxy_state', readonly=False)
     account_peppol_contact_email = fields.Char(related='company_id.account_peppol_contact_email', readonly=False, required=True)
     account_peppol_migration_key = fields.Char(related='company_id.account_peppol_migration_key', readonly=False)
+    peppol_activate_self_billing_sending = fields.Boolean(related='company_id.peppol_activate_self_billing_sending', readonly=False)
+    peppol_self_billing_reception_journal_id = fields.Many2one(related='company_id.peppol_self_billing_reception_journal_id', readonly=False)
 
     service_json = fields.Json(
         compute='_compute_service_json',

@@ -45,8 +45,16 @@ class AccountEdiXmlUbl_Bis3(models.AbstractModel):
     # EXPORT: Templates for invoice header nodes
     # -------------------------------------------------------------------------
 
-    def _get_customization_id(self):
-        return 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0'
+    def _add_invoice_config_vals(self, vals):
+        super()._add_invoice_config_vals(vals)
+        invoice = vals['invoice']
+        vals['is_self_billed'] = invoice.is_purchase_document()
+
+    def _get_customization_id(self, is_self_billed=False):
+        if is_self_billed:
+            return 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0'
+        else:
+            return 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0'
 
     def _add_invoice_header_nodes(self, document_node, vals):
         # Call the parent method from UBL 2.1
@@ -56,8 +64,12 @@ class AccountEdiXmlUbl_Bis3(models.AbstractModel):
         # Override specific BIS3 values
         document_node.update({
             'cbc:UBLVersionID': None,
-            'cbc:CustomizationID': {'_text': self._get_customization_id()},
-            'cbc:ProfileID': {'_text': 'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0'},
+            'cbc:CustomizationID': {'_text': self._get_customization_id(vals['is_self_billed'])},
+            'cbc:ProfileID': {'_text': (
+                'urn:fdc:peppol.eu:2017:poacc:billing:01:1.0'
+                if not vals['is_self_billed']
+                else 'urn:fdc:peppol.eu:2017:poacc:selfbilling:01:1.0'
+            )},
         })
 
         # [NL-R-001] For suppliers in the Netherlands, if the document is a creditnote, the document MUST
