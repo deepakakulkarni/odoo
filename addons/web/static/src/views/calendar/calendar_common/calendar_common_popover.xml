@@ -77,7 +77,7 @@
             </a>
         </t>
         <t t-if="isEventDeletable">
-            <a href="#" class="btn btn-secondary o_cw_popover_delete" t-on-click="onDeleteEvent">Delete</a>
+            <a href="#" class="btn btn-secondary o_cw_popover_delete" t-on-click="onDeleteEvent"><span>Delete</span></a>
         </t>
     </t>
 
