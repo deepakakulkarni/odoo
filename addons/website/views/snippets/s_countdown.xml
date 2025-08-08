@@ -33,4 +33,10 @@
     <field name="path">website/static/src/snippets/s_countdown/000.xml</field>
 </record>
 
+<record id="website.s_countdown_000_scss" model="ir.asset">
+    <field name="name">Countdown 000 SCSS</field>
+    <field name="bundle">web.assets_frontend</field>
+    <field name="path">website/static/src/snippets/s_countdown/000.scss</field>
+</record>
+
 </odoo>

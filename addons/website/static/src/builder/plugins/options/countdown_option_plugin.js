@@ -24,6 +24,7 @@ class CountdownOptionPlugin extends Plugin {
             SetEndActionAction,
             PreviewEndMessageAction,
             SetLayoutAction,
+            SelectCountdownInlineTemplateAction,
         },
         on_cloned_handlers: ({ cloneEl }) => {
             const countdownEls = getElementsWithOption(cloneEl, ".s_countdown");
@@ -166,4 +167,33 @@ export class SetLayoutAction extends BaseCountdownAction {
         return this.isLayoutApplied(context);
     }
 }
+class SelectCountdownInlineTemplateAction extends BuilderAction {
+    static id = "selectCountdownInlineTemplate";
+
+    getValue({ editingElement, params: { templateClass } }) {
+        // The templateClass is the class that will be added to the element
+        // to apply the template.
+        return templateClass;
+    }
+    isApplied({ editingElement, params: { templateClass } }) {
+        return !!editingElement.classList.contains(`${templateClass}`);
+    }
+
+    apply({ editingElement, params: { templateClass } }) {
+        Array.from(editingElement.classList).forEach((cls) => {
+            if (cls.indexOf("_template") !== -1) {
+                editingElement.classList.remove(cls);
+            }
+        });
+        editingElement.classList.add(templateClass);
+    }
+    clean({ editingElement }) {
+        Array.from(editingElement.classList).forEach((cls) => {
+            if (cls.indexOf("_template") !== -1) {
+                editingElement.classList.remove(cls);
+            }
+        });
+    }
+}
+
 registry.category("website-plugins").add(CountdownOptionPlugin.id, CountdownOptionPlugin);
