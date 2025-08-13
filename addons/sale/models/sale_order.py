@@ -894,6 +894,10 @@ class SaleOrder(models.Model):
 
     @api.onchange('order_line')
     def _onchange_order_line(self):
+        self.order_line._conditional_add_to_compute('parent_id', lambda line: (
+            line
+        ))
+
         for index, line in enumerate(self.order_line):
             if line.product_type != 'combo':
                 continue

@@ -453,6 +453,12 @@ class PurchaseOrder(models.Model):
         """
         self.order_line._compute_tax_id()
 
+    @api.onchange('order_line')
+    def _onchange_order_line(self):
+        self.order_line._conditional_add_to_compute('parent_id', lambda line: (
+            line
+        ))
+
     # ------------------------------------------------------------
     # MAIL.THREAD
     # ------------------------------------------------------------
