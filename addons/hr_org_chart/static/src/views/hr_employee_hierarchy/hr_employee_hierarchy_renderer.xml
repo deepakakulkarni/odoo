@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <templates>
 
-    <t t-name="hr_org_chart.HrEmployeeHierarchyRenderer" t-inherit="web_hierarchy.HierarchyRenderer">
+    <t t-name="hr_org_chart.HrEmployeeHierarchyRenderer" t-inherit="web_hierarchy.HierarchyRenderer" t-inherit-mode="primary">
         <xpath expr="//div[hasclass('o_hierarchy_parent_node_container')]/span" position="replace">
             <Avatar
                 resModel="row.parentNode.model.resModel"
@@ -9,6 +9,11 @@
                 displayName="row.parentNode.data.display_name || row.parentNode.data.name"
             />
         </xpath>
+        <xpath expr="//div[hasclass('o_hierarchy_renderer')]" position="attributes">
+            <attribute name="t-if">!showOnboarding</attribute>
+        </xpath>
+        <xpath expr="." position="inside">
+            <EmployeeOnboarding t-if="showOnboarding" showLoadSample="showLoadSample"/>
+        </xpath>
     </t>
-
 </templates>

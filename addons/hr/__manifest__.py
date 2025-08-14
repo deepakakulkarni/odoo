@@ -17,6 +17,7 @@
         'phone_validation',
         'resource_mail',
         'web',
+        'web_hierarchy',
     ],
     'data': [
         'security/hr_security.xml',
@@ -48,7 +49,7 @@
         'data/hr_data.xml',
     ],
     'demo': [
-        'data/hr_demo.xml'
+        'data/hr_demo.xml',
     ],
     'installable': True,
     'application': True,
