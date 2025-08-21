@@ -15,6 +15,11 @@ class CountdownOptionPlugin extends Plugin {
                 selector: ".s_countdown",
                 cleanForSave,
             }),
+            withSequence(SNIPPET_SPECIFIC_END, {
+                template: "website.CountdownInlineOptionStyle",
+                selector: ".s_countdown_inline",
+                applyTo: ".s_countdown_inline_wrapper",
+            }),
         ],
         so_content_addition_selector: [".s_countdown"],
         builder_actions: {
@@ -169,30 +174,11 @@ export class SetLayoutAction extends BaseCountdownAction {
 }
 class SelectCountdownInlineTemplateAction extends BuilderAction {
     static id = "selectCountdownInlineTemplate";
-
-    getValue({ editingElement, params: { templateClass } }) {
-        // The templateClass is the class that will be added to the element
-        // to apply the template.
-        return templateClass;
+    apply({ editingElement, value }) {
+        editingElement.dataset.textInlineTemplate = value;
     }
-    isApplied({ editingElement, params: { templateClass } }) {
-        return !!editingElement.classList.contains(`${templateClass}`);
-    }
-
-    apply({ editingElement, params: { templateClass } }) {
-        Array.from(editingElement.classList).forEach((cls) => {
-            if (cls.indexOf("_template") !== -1) {
-                editingElement.classList.remove(cls);
-            }
-        });
-        editingElement.classList.add(templateClass);
-    }
-    clean({ editingElement }) {
-        Array.from(editingElement.classList).forEach((cls) => {
-            if (cls.indexOf("_template") !== -1) {
-                editingElement.classList.remove(cls);
-            }
-        });
+    isApplied({ editingElement, value }) {
+        return editingElement.dataset.textInlineTemplate === value;
     }
 }
 

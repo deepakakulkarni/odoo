@@ -23,7 +23,7 @@
                 label.translate="URL">
             <WebsiteUrlPicker placeholder.translate="e.g. /my-awesome-page" dataAttributeAction="'redirectUrl'"/>
     </BuilderRow>
-    <BuilderRow label.translate="Size">
+    <BuilderRow t-if="!this.isActiveItem('text_layout_opt')" label.translate="Size">
         <BuilderSelect dataAttributeAction="'size'">
             <BuilderSelectItem dataAttributeActionValue="'80'">Small</BuilderSelectItem>
             <BuilderSelectItem dataAttributeActionValue="'120'">Medium</BuilderSelectItem>
@@ -38,7 +38,7 @@
         </BuilderSelect>
     </BuilderRow>
 
-    <BuilderRow label.translate="Text Color">
+    <BuilderRow t-if="!this.isActiveItem('text_layout_opt')" label.translate="Text Color">
         <BuilderColorPicker dataAttributeAction="'textColor'" enabledTabs="['solid', 'custom']"/>
     </BuilderRow>
 
@@ -86,104 +86,54 @@
     </t>
     <t t-if="this.isActiveItem('text_layout_opt')">
         <BuilderRow label.translate="Template">
-            <BuilderSelect
-                id="'countdown_inline_template_opt'"
-                action="'selectCountdownInlineTemplate'"
-                applyTo="'.s_countdown_inline_wrapper'">
-                <BuilderSelectItem
-                    title.translate="Default"
-                    actionParam="{
-                        templateClass: 's_countdown_inline_default_template',
-                    }"
-                    >
+            <BuilderSelect id="'countdown_inline_template_opt'" action="'selectCountdownInlineTemplate'">
+                <BuilderSelectItem title.translate="Default" actionValue="'s_countdown_inline_default_template'">
                     Default
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    id="'template_dominoes_opt'"
-                    title.translate="Dominoes"
-                    actionParam="{
-                        templateClass: 's_countdown_inline_dominoes_template',
-                    }">
+                <BuilderSelectItem id="'template_dominoes_opt'" title.translate="Dominoes" actionValue="'s_countdown_inline_dominoes_template'">
                     Dominoes
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    id="'template_wrapped_numbers_opt'"
-                    title.translate="Wrapped Numbers"
-                    actionParam="{
-                        templateClass: 's_countdown_inline_wrapped_numbers_template',
-                    }">
+                <BuilderSelectItem id="'template_wrapped_numbers_opt'" title.translate="Wrapped Numbers" actionValue="'s_countdown_inline_wrapped_template'">
                     Wrapped Numbers
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    id="'template_text_opt'"
-                    title.translate="Text"
-                    actionParam="{
-                        templateClass: 's_countdown_inline_text_template',
-                    }">
+                <BuilderSelectItem id="'template_text_opt'" title.translate="Text" actionValue="'s_countdown_inline_text_template'">
                     Text
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    id="'template_big_numbers_opt'"
-                    title.translate="Big Numbers"
-                    actionParam="{
-                        templateClass: 's_countdown_inline_big_numbers_template',
-                    }">
+                <BuilderSelectItem id="'template_big_numbers_opt'" title.translate="Big Numbers" actionValue="'s_countdown_inline_big_numbers_template'">
                     Big Numbers
                 </BuilderSelectItem>
             </BuilderSelect>
         </BuilderRow>
-        <BuilderRow label.translate="Round Corners"
-            level="1"
-            applyTo="'.o_count_item_nbs'"
-            t-if="isActiveItem('template_wrapped_numbers_opt')">
+        <BuilderRow label.translate="Round Corners" level="1" applyTo="'.o_count_item_nbs'" t-if="isActiveItem('template_wrapped_numbers_opt')">
             <BuilderNumberInput styleAction="'border-radius'" unit="'px'" min="0"/>
         </BuilderRow>
         <BuilderRow label.translate="Color">
             <BuilderSelect>
-                <BuilderSelectItem
-                    id="'color_default_opt'"
-                    title.translate="Default"
-                    classAction="'o_countdown_default'">
+                <BuilderSelectItem id="'color_default_opt'" title.translate="Default" classAction="'o_countdown_default'">
                     Default
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    title.translate="Primary"
-                    classAction="'o_countdown_primary'">
+                <BuilderSelectItem title.translate="Primary" classAction="'o_countdown_primary'">
                     Primary
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    title.translate="Secondary"
-                    classAction="'o_countdown_secondary'">
+                <BuilderSelectItem title.translate="Secondary" classAction="'o_countdown_secondary'">
                     Secondary
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    title.translate="Info"
-                    classAction="'o_countdown_info'">
+                <BuilderSelectItem title.translate="Info" classAction="'o_countdown_info'">
                     Info
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    title.translate="Success"
-                    classAction="'o_countdown_success'">
+                <BuilderSelectItem title.translate="Success" classAction="'o_countdown_success'">
                     Success
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    title.translate="Warning"
-                    classAction="'o_countdown_warning'">
+                <BuilderSelectItem title.translate="Warning" classAction="'o_countdown_warning'">
                     Warning
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    title.translate="Danger"
-                    classAction="'o_countdown_danger'">
+                <BuilderSelectItem title.translate="Danger" classAction="'o_countdown_danger'">
                     Danger
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    title.translate="Light"
-                    classAction="'o_countdown_light'">
+                <BuilderSelectItem title.translate="Light" classAction="'o_countdown_light'">
                     Light
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    title.translate="Dark"
-                    classAction="'o_countdown_dark'">
+                <BuilderSelectItem title.translate="Dark" classAction="'o_countdown_dark'">
                     Dark
                 </BuilderSelectItem>
             </BuilderSelect>
@@ -198,28 +148,22 @@
         </BuilderRow>
         <BuilderRow label.translate="Label">
             <BuilderSelect>
-                <BuilderSelectItem
-                    title.translate="Default"
-                    classAction="''">
+                <BuilderSelectItem title.translate="Default" classAction="''">
                     Default
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    title.translate="Compact"
-                    classAction="'o_label_compact'">
+                <BuilderSelectItem title.translate="Compact" classAction="'o_label_compact'">
                     Compact
                 </BuilderSelectItem>
-                <BuilderSelectItem
-                    title.translate="None"
-                    classAction="'o_label_none'">
+                <BuilderSelectItem title.translate="None" classAction="'o_label_none'">
                     None
                 </BuilderSelectItem>
             </BuilderSelect>
         </BuilderRow>
         <BuilderRow label.translate="Alignment">
-            <BuilderButtonGroup applyTo="'.s_countdown_inline_wrapper'">
+            <BuilderButtonGroup applyTo="'.s_countdown_canvas_wrapper'">
                 <BuilderButton icon="'fa-align-left'" title.translate="Left" classAction="''"/>
-                <BuilderButton icon="'fa-align-center'" title.translate="Center" classAction="'justify-content-center'"/>
-                <BuilderButton icon="'fa-align-right'" title.translate="Right" classAction="'justify-content-end'"/>
+                <BuilderButton icon="'fa-align-center'" title.translate="Center" classAction="'justify-content-center text-center'"/>
+                <BuilderButton icon="'fa-align-right'" title.translate="Right" classAction="'justify-content-end text-end'"/>
             </BuilderButtonGroup>
         </BuilderRow>
         <BuilderRow label.translate="Font Monospace">
@@ -231,19 +175,22 @@
                 />
         </BuilderRow>
         <hr class="mx-3"/>
-        <BuilderRow label.translate="Edge Spacing">
-            <BuilderRange
-                title.translate="Adjust edge Spacing"
-                styleAction="'padding'"
-                min="0"
-                max="200"
-                step="1"
-                displayRangeValue="true"
-                unit="'px'"/>
-        </BuilderRow>
-        <BorderConfigurator label.translate="Border"/>
     </t>
     </BuilderContext>
+</t>
+
+<t t-name="website.CountdownInlineOptionStyle">
+    <BuilderRow label.translate="Edge Spacing">
+        <BuilderRange
+            title.translate="Adjust edge Spacing"
+            styleAction="'padding'"
+            min="0"
+            max="200"
+            step="1"
+            displayRangeValue="true"
+            unit="'px'"/>
+    </BuilderRow>
+    <BorderConfigurator label.translate="Border"/>
 </t>
 
 <t t-name="website.s_countdown.end_message">

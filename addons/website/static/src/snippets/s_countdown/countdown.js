@@ -13,20 +13,24 @@ export class Countdown extends Interaction {
         ".s_countdown_canvas_wrapper": {
             "t-att-class": () => ({
                 "d-flex": true,
+                "justify-content-center": true,
             }),
         },
     };
 
     setup() {
-        if (this.el.classList.contains("s_countdown_inline") && this.el.dataset.layout !== "text") {
-            this.el.classList.remove("s_countdown_inline", "o_countdown_default");
-            this.otherLayoutEl = renderToElement("website.s_countdown_template");
-            this.el.firstElementChild.replaceWith(this.otherLayoutEl);
-            this.wrapperEl = this.otherLayoutEl
-        }
         // Remove SVG previews (used to simulated canvas)
         this.el.querySelectorAll("svg").forEach(el => el.parentNode.remove());
 
+        // If the countdown is in "text" layout and user changed the layout,
+        // to other than "text", we need to replace the whole structure
+        // (canvas + wrappers) to be able to display the countdown properly.
+        // Canvas will be created in initTimeDiff.
+        if (this.el.classList.contains("s_countdown_inline") && this.el.dataset.layout !== "text") {
+            this.el.classList.remove("s_countdown_inline", "o_countdown_default");
+            const newLayout = renderToElement("website.s_countdown_template");
+            this.el.firstElementChild?.replaceWith(newLayout);
+        }
         this.wrapperEl = this.el.querySelector(".s_countdown_canvas_wrapper");
         this.hereBeforeTimerEnds = false;
         this.endAction = this.el.dataset.endAction;
@@ -224,12 +228,19 @@ export class Countdown extends Interaction {
             for (const canvasEl of canvasEls) {
                 canvasEl.classList.add("d-none");
             }
-            if (!this.textWrapperEl && !this.el.classList.contains("s_countdown_inline")) {
+            // If the user changed the template to text, we need to create the
+            // text wrapper in timeDiff if it doesn't exist yet.
+            const textInlineTemplate = this.el.dataset.textInlineTemplate;
+            if (!this.el.querySelector(".o_other_letters")) {
                 this.timeDiff.forEach((metric) => {
                     if (metric.label) {
                         metric.label = this.wrapFirstLetter(metric.label);
                     }
                 });
+            }
+            // Render the default template if text layout is selected for
+            // the first time.
+            if (!this.el.classList.contains("s_countdown_inline")) {
                 this.el.classList.add("s_countdown_inline", "o_countdown_default");
                 this.textWrapperEl = renderToElement(
                     "website.s_countdown_inline_default_template",
@@ -238,47 +249,43 @@ export class Countdown extends Interaction {
                         datetime: new Date(),
                     }
                 );
+
                 this.textWrapperClass = "s_countdown_inline_default_template";
                 this.el.firstElementChild.replaceWith(this.textWrapperEl);
                 this.wrapperEl = this.textWrapperEl;
-                this.wrapperEl.classList.add(
-                    "s_countdown_inline_wrapper",
-                    "s_countdown_inline_default_template"
-                );
-            } else  {
-                const templateClass = [...this.wrapperEl.classList].find(cls => cls.endsWith("_template"));
-                if (templateClass && templateClass !== this.textWrapperClass) {
-                    this.textWrapperEl = renderToElement("website." + templateClass, {
-                        metrics: this.timeDiff,
-                        datetime: new Date(),
-                    });
-                    this.wrapperEl.replaceChildren(this.textWrapperEl);
-                    this.textWrapperClass = templateClass;
-                }
+                this.wrapperEl.classList.add("s_countdown_inline_wrapper");
+            } else if (textInlineTemplate !== this.textWrapperClass) {
+                // Render templates other than the default one.
+                this.textWrapperEl = renderToElement("website." + textInlineTemplate, {
+                    metrics: this.timeDiff,
+                    datetime: new Date(),
+                });
+                this.wrapperEl.replaceChildren(this.textWrapperEl);
+                this.textWrapperClass = textInlineTemplate;
             }
-            this.countItemEls = this.el.querySelectorAll('.o_count_item');
-            this.countItemNbsEls = this.el.querySelectorAll('.o_count_item_nbs');
-            this.countItemNbEls = this.el.querySelectorAll('.o_count_item_nb');
-            this.countItemlabelEls = this.el.querySelectorAll('.o_count_item_label');
+            this.countItemEls = this.el.querySelectorAll(".o_count_item");
+            this.countItemNbsEls = this.el.querySelectorAll(".o_count_item_nbs");
+            this.countItemNbEls = this.el.querySelectorAll(".o_count_item_nb");
+            this.countItemLabelEls = this.el.querySelectorAll(".o_count_item_label");
 
             for (const countItemEl of this.countItemEls) {
-                countItemEl.classList.add('d-none');
+                countItemEl.classList.add("d-none");
             };
             for (const [i, metric] of this.timeDiff.entries()) {
                 // Force to always have 2 numbers by metric
-                metric.nb = String(metric.nb).padStart(2, '0');
+                metric.nb = String(metric.nb).padStart(2, "0");
                 // If the selected template have inner element, wrap each number in each of them
                 if (this.countItemNbEls.length > 0) {
                     metric.nb.split("").forEach((number, index) => {
-                        this.countItemNbsEls[i].querySelectorAll('span')[index].innerHTML = number;
+                        this.countItemNbsEls[i].querySelectorAll("span")[index].innerHTML = number;
                     });
                 } else {
-                    this.countItemNbsEls[i].innerHTML = String(metric.nb).padStart(2, '0');
+                    this.countItemNbsEls[i].innerHTML = String(metric.nb).padStart(2, "0");
                 }
-                this.countItemlabelEls[i].innerHTML = metric.label;
-                this.countItemEls[i].classList.remove('d-none');
+                this.countItemLabelEls[i].innerHTML = metric.label;
+                this.countItemEls[i].classList.remove("d-none");
             };
-            this.textWrapperEl.classList.toggle("d-none", this.shouldHideCountdown);
+            this.textWrapperEl?.classList.toggle("d-none", this.shouldHideCountdown);
         } else {
             for (const val of this.timeDiff) {
                 const canvas = val.canvas.querySelector("canvas");
