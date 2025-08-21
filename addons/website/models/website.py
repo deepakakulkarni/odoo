@@ -1729,12 +1729,6 @@ class Website(models.Model):
         return uri
 
     @api.model
-    def action_dashboard_redirect(self):
-        if (self.env.user.has_group('base.group_system')
-                or self.env.user.has_group('website.group_website_designer')):
-            return self.env["ir.actions.actions"]._for_xml_id("website.backend_dashboard")
-        return self.env["ir.actions.actions"]._for_xml_id("website.action_website")
-
     def get_client_action_url(self, url, mode_edit=False):
         action_params = {
             "path": url,
