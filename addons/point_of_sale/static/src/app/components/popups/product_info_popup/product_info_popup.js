@@ -16,7 +16,7 @@ export class ProductInfoPopup extends Component {
         this.props.close();
     }
     _hasMarginsCostsAccessRights() {
-        if (!this.pos.config.is_margins_costs_accessible_to_every_user) {
+        if (!this.pos.config.use_margins_costs_accessible_to_every_user) {
             return false;
         }
         return ["manager", "cashier"].includes(this.pos.getCashier()._role);
