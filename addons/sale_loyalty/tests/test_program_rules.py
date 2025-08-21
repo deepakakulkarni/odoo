@@ -408,3 +408,39 @@ class TestProgramRules(TestSaleCouponCommon, PaymentCommon):
                 order.order_line.filtered('is_reward_line'),
                 "Promo should be applied if valid in the salesperson's timezone",
             )
+
+    def test_program_rules_validity_date_transactions(self):
+        """Test that the validity dates are checked according to the time of transaction"""
+        today = fields.Datetime.today()
+        tomorrow = today + timedelta(days=1)
+        self.immediate_promotion_program.update({
+            'date_to': today,
+            'limit_usage': True,
+            'max_usage': 1,
+            'reward_ids': [Command.set(self.program_gift_card.reward_ids.ids)],
+        })
+        order = self.empty_order
+        order.order_line = [
+            Command.create({'product_id': self.product_A.id}),
+            Command.create({'product_id': self.product_B.id}),
+        ]
+
+        intial_amount = order.amount_total
+        self._auto_rewards(order, self.immediate_promotion_program)
+        self.assertLess(order.amount_total, intial_amount, "A discount should be applied")
+
+        tx = order.transaction_ids = self._create_transaction(
+            flow='redirect',
+            sale_order_ids=[order.id],
+            state='pending',
+            reference=order.name,
+            amount=order.amount_total,
+        )
+        # Our slow provider only gets around to confirming the transaction the next day
+        with freeze_time(tomorrow):
+            tx._set_done()
+            tx._reconcile_after_done()
+            self.assertAlmostEqual(
+                order.amount_total, tx.amount,
+                msg="Discount should still apply if transaction gets confirmed post-expiration",
+            )
