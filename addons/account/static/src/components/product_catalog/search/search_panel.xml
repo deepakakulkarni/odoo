@@ -2,7 +2,7 @@
 
 <templates id="template" xml:space="preserve">
     <t
-        t-name="product.SearchPanelContent"
+        t-name="account.SearchPanelContent"
         t-inherit="web.SearchPanelContent"
         t-inherit-mode="primary"
     >
@@ -91,11 +91,15 @@
                 </button>
             </section>
         </section>
+
+        <div class="o_search_panel_empty_state me-3" position="attributes">
+            <attribute name="class" add="d-none" separator=" "/>
+        </div>
     </t>
 
-    <t t-name="product.SearchPanel" t-inherit="web.SearchPanel" t-inherit-mode="primary">
+    <t t-name="account.SearchPanel" t-inherit="web.SearchPanel" t-inherit-mode="primary">
         <t t-call="web.SearchPanel.Regular" position="attributes">
-            <attribute name="t-call">product.SearchPanelContent</attribute>
+            <attribute name="t-call">account.SearchPanelContent</attribute>
         </t>
     </t>
 </templates>
