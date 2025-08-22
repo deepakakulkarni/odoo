@@ -1,5 +1,11 @@
 import { PosOrder } from "@point_of_sale/app/models/pos_order";
 import { patch } from "@web/core/utils/patch";
+<<<<<<< 3a6bc3b060fc3881eeb28f468f474d929960ce67
+||||||| cc7dfa7399cabb4e7ffec9f37a8600e6a65cefe9
+import { roundDecimals, roundPrecision } from "@web/core/utils/numbers";
+=======
+import { roundDecimals, roundPrecision, floatIsZero } from "@web/core/utils/numbers";
+>>>>>>> cc736a47cc8dc3302dfb629541782585ba16378e
 import { _t } from "@web/core/l10n/translation";
 import { loyaltyIdsGenerator } from "@pos_loyalty/app/services/pos_store";
 import { computePriceForcePriceInclude } from "@point_of_sale/app/models/utils/tax_utils";
@@ -1140,7 +1146,7 @@ patch(PosOrder.prototype, {
         }
         let { discountable, discountablePerTax } = getDiscountable(reward);
         discountable = Math.min(this.getTotalWithTax(), discountable);
-        if (!discountable) {
+        if (floatIsZero(discountable)) {
             return [];
         }
         let maxDiscount = reward.discount_max_amount || Infinity;
