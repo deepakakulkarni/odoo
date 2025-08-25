@@ -4,6 +4,7 @@ import { monitorAudio } from "@mail/utils/common/media_monitoring";
 import { rpc } from "@web/core/network/rpc";
 import { assignDefined, closeStream, onChange } from "@mail/utils/common/misc";
 import { CallInfiniteMirroringWarning } from "@mail/discuss/call/common/call_infinite_mirroring_warning";
+import { PermissionDialog } from "@mail/discuss/call/common/permission_dialog";
 
 import { reactive, toRaw } from "@odoo/owl";
 
@@ -372,6 +373,7 @@ export class Rtc extends Record {
             pttReleaseTimeout: undefined,
             sourceCameraStream: null,
             sourceScreenStream: null,
+            permissionStates: { microphone: undefined, camera: undefined },
             /**
              * Whether the network fell back to p2p mode in a SFU call.
              */
@@ -380,6 +382,17 @@ export class Rtc extends Record {
             isFullscreen: false,
         });
         this.blurManager = undefined;
+    }
+
+    /**
+     * Check current permission state using the Permissions API
+     * @param {string} permissionType - "camera" or "microphone"
+     * @returns {Promise<string>} - "granted", "denied", or "prompt"
+     */
+    async checkPermissionState(permissionType) {
+        const permission = await browser.navigator.permissions?.query({ name: permissionType });
+        this.state.permissionStates[permissionType] = permission?.state ?? "prompt";
+        return this.state.permissionStates[permissionType];
     }
 
     start() {
@@ -1585,6 +1598,7 @@ export class Rtc extends Record {
         this.state.screenAudioTrack?.stop();
         this.state.audioTrack?.stop();
         this.state.cameraTrack?.stop();
+        this.state.permissionStates = {};
         this.state.screenTrack?.stop();
         this.state.fallbackMode = undefined;
         this.state.isPipMode = false;
@@ -1860,6 +1874,7 @@ export class Rtc extends Record {
                     sourceStream = await sourceWindow.navigator.mediaDevices.getUserMedia({
                         video: this.store.settings.cameraConstraints,
                     });
+                    this.checkPermissionState("camera");
                 }
             }
             if (type === "screen") {
@@ -1874,11 +1889,38 @@ export class Rtc extends Record {
                 this.soundEffectsService.play("screen-sharing");
             }
         } catch {
-            const str =
-                type === "camera"
-                    ? _t('%s" requires "camera" access', window.location.host)
-                    : _t('%s" requires "screen recording" access', window.location.host);
-            this.notification.add(str, { type: "warning" });
+            if (type === "camera") {
+                const permissionState = await this.checkPermissionState("camera");
+
+                if (permissionState === "denied") {
+                    this.notification.add(
+                        _t(
+                            "Camera access is blocked. Please enable camera permission in your browser settings and refresh the page."
+                        ),
+                        { type: "warning" }
+                    );
+                } else {
+                    const closeDialog = this.overlay.add(PermissionDialog, {
+                        primaryActionText: _t("Use Camera"),
+                        secondaryActionText: _t("Join without camera"),
+                        permissionType: "camera",
+                        close: () => closeDialog(),
+                        onPrimaryAction: async () => {
+                            await this.toggleVideo(type, { force: true, refreshStream: true });
+                            this.checkPermissionState("camera");
+                        },
+                        onSecondaryAction: async () => {
+                            await this.resetMicAudioTrack({ force: true });
+                            this.checkPermissionState("microphone");
+                        },
+                    });
+                }
+            } else {
+                this.notification.add(
+                    _t('"%s" requires "screen recording" access', window.location.host),
+                    { type: "warning" }
+                );
+            }
             stopVideo();
             return;
         }
@@ -1986,13 +2028,43 @@ export class Rtc extends Record {
                 if (this.localSession) {
                     this.setMute(false);
                 }
+                this.checkPermissionState("microphone");
             } catch {
-                this.notification.add(
-                    _t('"%(hostname)s" requires microphone access', {
-                        hostname: window.location.host,
-                    }),
-                    { type: "warning" }
-                );
+                const permissionState = await this.checkPermissionState("microphone");
+
+                if (permissionState === "denied") {
+                    this.notification.add(
+                        _t(
+                            "Microphone access is blocked. Please enable microphone permission in your browser settings and refresh the page."
+                        ),
+                        { type: "warning" }
+                    );
+                    return;
+                }
+
+                const closeMicDialog = this.overlay.add(PermissionDialog, {
+                    primaryActionText: _t("Use Microphone"),
+                    secondaryActionText: _t("Use Microphone and Camera"),
+                    permissionType: "microphone",
+                    close: () => closeMicDialog(),
+                    onPrimaryAction: async () => {
+                        await this.resetMicAudioTrack({ force: true });
+                        this.checkPermissionState("microphone");
+                    },
+                    onSecondaryAction: async () => {
+                        const stream = await browser.navigator.mediaDevices.getUserMedia({
+                            audio: this.store.settings?.audioConstraints,
+                            video: this.store.settings?.cameraConstraints,
+                        });
+                        if (stream) {
+                            stream.getTracks().forEach((t) => t.stop());
+                            await this.toggleVideo("camera", { force: true });
+                            await this.resetMicAudioTrack({ force: true });
+                            this.checkPermissionState("camera");
+                            this.checkPermissionState("microphone");
+                        }
+                    },
+                });
                 return;
             }
             if (!this.localSession) {
