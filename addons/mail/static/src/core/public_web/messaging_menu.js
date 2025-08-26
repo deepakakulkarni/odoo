@@ -140,6 +140,13 @@ export class MessagingMenu extends Component {
                 sequence: 20,
             },
             {
+                counter: this.store.discuss.announcements.threadsWithCounter.length,
+                icon: "fa fa-bullhorn",
+                id: "announcement",
+                label: _t("Announcements"),
+                sequence: 30,
+            },
+            {
                 channelHasUnread: Boolean(this.store.discuss.unreadChannels.length),
                 counter: this.store.discuss.channels.threadsWithCounter.length,
                 icon: "fa fa-users",

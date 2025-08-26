@@ -25,6 +25,11 @@ group_avatar = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530.06 53
 <circle cx="265.03" cy="265.03" r="265.03" fill="#875a7b"/>
 <path d="m184.356059,265.030004c-23.740561,0.73266 -43.157922,10.11172 -58.252302,28.136961l-29.455881,0c-12.0169,0 -22.128621,-2.96757 -30.335161,-8.90271s-12.309921,-14.618031 -12.309921,-26.048671c0,-51.730902 9.08582,-77.596463 27.257681,-77.596463c0.87928,0 4.06667,1.53874 9.56217,4.61622s12.639651,6.19167 21.432451,9.34235s17.512401,4.72613 26.158581,4.72613c9.8187,0 19.563981,-1.68536 29.236061,-5.05586c-0.73266,5.4223 -1.0991,10.25834 -1.0991,14.508121c0,20.370061 5.93514,39.127962 17.805421,56.273922zm235.42723,140.025346c0,17.585601 -5.34888,31.470971 -16.046861,41.655892s-24.912861,15.277491 -42.645082,15.277491l-192.122688,0c-17.732221,0 -31.947101,-5.09257 -42.645082,-15.277491s-16.046861,-24.070291 -16.046861,-41.655892c0,-7.7669 0.25653,-15.350691 0.76937,-22.751371s1.53874,-15.387401 3.07748,-23.960381s3.48041,-16.523211 5.82523,-23.850471s5.4955,-14.471411 9.45226,-21.432451s8.49978,-12.89618 13.628841,-17.805421c5.12906,-4.90924 11.393931,-8.82951 18.794611,-11.76037s15.570511,-4.3964 24.509931,-4.3964c1.46554,0 4.61622,1.57545 9.45226,4.72613s10.18492,6.6678 16.046861,10.55136c5.86194,3.88356 13.702041,7.40068 23.520741,10.55136s19.710601,4.72613 29.675701,4.72613s19.857001,-1.57545 29.675701,-4.72613s17.658801,-6.6678 23.520741,-10.55136c5.86194,-3.88356 11.21082,-7.40068 16.046861,-10.55136s7.98672,-4.72613 9.45226,-4.72613c8.93942,0 17.109251,1.46554 24.509931,4.3964s13.665551,6.85113 18.794611,11.76037c5.12906,4.90924 9.67208,10.844381 13.628841,17.805421s7.10744,14.105191 9.45226,21.432451s4.28649,15.277491 5.82523,23.850471s2.56464,16.559701 3.07748,23.960381s0.76937,14.984471 0.76937,22.751371zm-225.095689,-280.710152c0,15.534021 -5.4955,28.796421 -16.486501,39.787422s-24.253401,16.486501 -39.787422,16.486501s-28.796421,-5.4955 -39.787422,-16.486501s-16.486501,-24.253401 -16.486501,-39.787422s5.4955,-28.796421 16.486501,-39.787422s24.253401,-16.486501 39.787422,-16.486501s28.796421,5.4955 39.787422,16.486501s16.486501,24.253401 16.486501,39.787422zm154.753287,84.410884c0,23.300921 -8.24325,43.194632 -24.729751,59.681133s-36.380212,24.729751 -59.681133,24.729751s-43.194632,-8.24325 -59.681133,-24.729751s-24.729751,-36.380212 -24.729751,-59.681133s8.24325,-43.194632 24.729751,-59.681133s36.380212,-24.729751 59.681133,-24.729751s43.194632,8.24325 59.681133,24.729751s24.729751,36.380212 24.729751,59.681133zm126.616325,49.459502c0,11.43064 -4.10338,20.113531 -12.309921,26.048671s-18.318261,8.90271 -30.335161,8.90271l-29.455881,0c-15.094381,-18.025241 -34.511741,-27.404301 -58.252302,-28.136961c11.87028,-17.145961 17.805421,-35.903862 17.805421,-56.273922c0,-4.24978 -0.36644,-9.08582 -1.0991,-14.508121c9.67208,3.3705 19.417361,5.05586 29.236061,5.05586c8.64618,0 17.365781,-1.57545 26.158581,-4.72613s15.936951,-6.26487 21.432451,-9.34235s8.68289,-4.61622 9.56217,-4.61622c18.171861,0 27.257681,25.865561 27.257681,77.596463zm-28.136961,-133.870386c0,15.534021 -5.4955,28.796421 -16.486501,39.787422s-24.253401,16.486501 -39.787422,16.486501s-28.796421,-5.4955 -39.787422,-16.486501s-16.486501,-24.253401 -16.486501,-39.787422s5.4955,-28.796421 16.486501,-39.787422s24.253401,-16.486501 39.787422,-16.486501s28.796421,5.4955 39.787422,16.486501s16.486501,24.253401 16.486501,39.787422z" fill="#ffffff"/>
 </svg>'''
+announcement_avatar = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530.06 530.06">
+<rect width="530.06" height="530.06" fill="#875a7b"/>
+<polygon points="105.03,195.03 105.03,335.03 425.03,465.03 425.03,65.03" fill="#ffffff" />
+
+</svg>"""
 
 
 def is_channel(channel):
@@ -43,7 +48,7 @@ def is_channel_or_group(channel):
     :returns: Whether the channel type is 'channel' or 'group'.
     :rtype: bool
     """
-    return channel.channel_type in ("channel", "group")
+    return channel.channel_type in ("channel", "group", "announcement")
 
 
 class DiscussChannel(models.Model):
@@ -65,12 +70,21 @@ class DiscussChannel(models.Model):
     # description
     name = fields.Char('Name', required=True)
     active = fields.Boolean(default=True, help="Set active to false to hide the channel without removing it.")
-    channel_type = fields.Selection([
-        ('chat', 'Chat'),
-        ('channel', 'Channel'),
-        ('group', 'Group')],
-        string='Channel Type', required=True, default='channel', readonly=True, help="Chat is private and unique between 2 persons. Group is private among invited persons. Channel can be freely joined (depending on its configuration).")
+    channel_type = fields.Selection(
+        [
+            ("chat", "Chat"),
+            ("channel", "Channel"),
+            ("group", "Group"),
+            ("announcement", "Announcement"),
+        ],
+        string="Channel Type",
+        required=True,
+        default="channel",
+        readonly=True,
+        help="Chat is private and unique between 2 persons. Group is private among invited persons. Channel can be freely joined (depending on its configuration). Announcement is like channel but only admins can post messages.",
+    )
     is_editable = fields.Boolean('Is Editable', compute='_compute_is_editable')
+    readonly = fields.Boolean('Read Only', compute="_compute_readonly", default=False, help="Non-admin members cannot post messages in this channel.")
     default_display_mode = fields.Selection(string="Default Display Mode", selection=[('video_full_screen', "Full screen video")], help="Determines how the channel will be displayed by default when opening it from its invitation link. No value means display text (no voice/video).")
     description = fields.Text('Description')
     image_128 = fields.Image("Image", max_width=128, max_height=128)
@@ -91,7 +105,8 @@ class DiscussChannel(models.Model):
     call_history_ids = fields.One2many("discuss.call.history", "channel_id")
     is_member = fields.Boolean("Is Member", compute="_compute_is_member", search="_search_is_member", compute_sudo=True)
     # sudo: discuss.channel - sudo for performance, self member can be accessed on accessible channel
-    self_member_id = fields.Many2one("discuss.channel.member", compute="_compute_self_member_id", compute_sudo=True)
+    self_member_id = fields.Many2one("discuss.channel.member", compute="_compute_self_member_id", search="_search_self_member_id", compute_sudo=True)
+    is_self_admin = fields.Boolean("Is Self Admin", compute="_compute_is_self_admin", search="_search_is_self_admin", compute_sudo=True)
     # sudo: discuss.channel - sudo for performance, invited members can be accessed on accessible channel
     invited_member_ids = fields.One2many("discuss.channel.member", compute="_compute_invited_member_ids", compute_sudo=True)
     member_count = fields.Integer(string="Member Count", compute='_compute_member_count', compute_sudo=True)
@@ -130,8 +145,8 @@ class DiscussChannel(models.Model):
         'The channel UUID must be unique',
     )
     _group_public_id_check = models.Constraint(
-        "CHECK (channel_type = 'channel' OR group_public_id IS NULL)",
-        'Group authorization and group auto-subscription are only supported on channels.',
+        "CHECK (channel_type = 'channel' OR channel_type = 'announcement' OR group_public_id IS NULL)",
+        'Group authorization and group auto-subscription are only supported on channels and announcements.',
     )
 
     # CONSTRAINTS
@@ -159,8 +174,13 @@ class DiscussChannel(models.Model):
             lambda c: c.parent_channel_id
             and (
                 c.parent_channel_id.parent_channel_id
-                or c.parent_channel_id.channel_type not in ["channel", "group"]
-                or c.parent_channel_id.channel_type != c.channel_type
+                or c.parent_channel_id.channel_type not in ["channel", "group", "announcement"]
+                or (
+                    c.parent_channel_id.channel_type != c.channel_type
+                    and c.channel_type in ["channel", "group"]
+                ) or (
+                    c.parent_channel_id.channel_type not in ("announcement", "channel") and c.channel_type == "announcement"
+                )
             )
         ):
             raise ValidationError(
@@ -180,9 +200,9 @@ class DiscussChannel(models.Model):
     @api.constrains('group_public_id', 'group_ids')
     def _constraint_group_id_channel(self):
         # sudo: discuss.channel - skipping ACL for constraint, more performant and no sensitive information is leaked
-        failing_channels = self.sudo().filtered(lambda channel: channel.channel_type != 'channel' and (channel.group_public_id or channel.group_ids))
+        failing_channels = self.sudo().filtered(lambda channel: channel.channel_type not in ('channel', 'announcement') and (channel.group_public_id or channel.group_ids))
         if failing_channels:
-            raise ValidationError(_("For %(channels)s, channel_type should be 'channel' to have the group-based authorization or group auto-subscription.", channels=', '.join([ch.name for ch in failing_channels])))
+            raise ValidationError(_("For %(channels)s, channel_type should be 'channel' or 'announcement' to have the group-based authorization or group auto-subscription.", channels=', '.join([ch.name for ch in failing_channels])))
 
     # COMPUTE / INVERSE
 
@@ -235,6 +255,11 @@ class DiscussChannel(models.Model):
         for channel in self:
             channel.is_editable = channel.has_access("write")
 
+    @api.depends("channel_type")
+    def _compute_readonly(self):
+        for channel in self:
+            channel.readonly = channel.channel_type == "announcement"
+
     @api.depends('channel_type', 'image_128', 'uuid')
     def _compute_avatar_128(self):
         for record in self:
@@ -249,9 +274,14 @@ class DiscussChannel(models.Model):
                 channel.avatar_cache_key = sha512(channel.avatar_128).hexdigest()
 
     def _generate_avatar(self):
-        if self.channel_type not in ('channel', 'group'):
+        if self.channel_type not in ("channel", "group", "announcement"):
             return False
-        avatar = group_avatar if self.channel_type == 'group' else channel_avatar
+        if self.channel_type == "announcement":
+            avatar = announcement_avatar
+        elif self.channel_type == "channel":
+            avatar = channel_avatar
+        else:
+            avatar = group_avatar
         bgcolor = get_hsl_from_seed(self.uuid)
         avatar = avatar.replace('fill="#875a7b"', f'fill="{bgcolor}"')
         return base64.b64encode(avatar.encode())
@@ -319,6 +349,19 @@ class DiscussChannel(models.Model):
         for channel in self:
             channel.self_member_id = member_by_channel.get(channel)
 
+    def _search_self_member_id(self, operator, operand):
+        return [('channel_member_ids', operator, operand), ('channel_member_ids.is_self', '=', True)]
+
+    @api.depends("self_member_id.member_type")
+    def _compute_is_self_admin(self):
+        for channel in self:
+            channel.is_self_admin = channel.self_member_id.member_type == "admin"
+
+    def _search_is_self_admin(self, operator, operand):
+        if operator != '=' or not isinstance(operand, bool):
+            return NotImplemented
+        return [('channel_member_ids.member_type', '=', 'admin'), ('channel_member_ids.is_self', '=', operand)]
+
     @api.depends("channel_member_ids.rtc_inviting_session_id")
     def _compute_invited_member_ids(self):
         members_by_channel = {
@@ -373,7 +416,7 @@ class DiscussChannel(models.Model):
 
     @api.model
     def _get_allowed_channel_member_create_params(self):
-        return ["partner_id", "guest_id", "unpin_dt", "last_interest_dt"]
+        return ["partner_id", "guest_id", "unpin_dt", "last_interest_dt", "member_type"]
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -422,6 +465,9 @@ class DiscussChannel(models.Model):
         # pop the mail_create_bypass_create_check key to avoid leaking it outside of create)
         channels = channels.with_context(mail_create_bypass_create_check=None)
         channels._subscribe_users_automatically()
+
+        # current user is automatically of announcement channels
+        channels.filtered(lambda c: c.channel_type == "announcement").self_member_id.write({"member_type": "admin"})
 
         return channels
 
@@ -936,6 +982,10 @@ class DiscussChannel(models.Model):
         return partners.ids
 
     def message_post(self, *, message_type="notification", partner_ids=None, **kwargs):
+        if self.channel_type == "announcement" and message_type == "comment":
+            # only admins can post in announcement channels
+            if not self.self_member_id or self.self_member_id.member_type != "admin":
+                raise UserError(_("Only administrators of announcement channels can post messages."))
         # sudo: discuss.channel - write to discuss.channel is not accessible for most users
         self.sudo().last_interest_dt = fields.Datetime.now()
         if "everyone" in kwargs.pop("special_mentions", []):
@@ -1443,7 +1493,7 @@ class DiscussChannel(models.Model):
         channel._broadcast(channel.channel_member_ids.partner_id.ids)
         return channel
 
-    def _create_sub_channel(self, from_message_id=None, name=None):
+    def _create_sub_channel(self, from_message_id=None, name=None, type_=None):
         self.ensure_one()
         message = self.env["mail.message"]
         if from_message_id:
@@ -1457,7 +1507,7 @@ class DiscussChannel(models.Model):
                     name = stripped[:30]
         sub_channel = self.create(
             {
-                "channel_type": self.channel_type,
+                "channel_type": self.channel_type if type_ is None else type_,
                 "from_message_id": message.id,
                 "name": name,
                 "parent_channel_id": self.id,
