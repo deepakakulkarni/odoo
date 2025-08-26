@@ -928,6 +928,17 @@ class ResUsers(models.Model):
 
         self.password = new_passwd
 
+    @check_identity
+    def action_change_password_users(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'target': 'new',
+            'res_model': 'change.password.wizard',
+            'view_mode': 'form',
+            'name': 'Change Password',
+            'context': {'active_ids': self.ids, 'active_model': 'res.users'}
+        }
+
     def _deactivate_portal_user(self, **post):
         """Try to remove the current portal user.
 
