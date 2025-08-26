@@ -315,6 +315,7 @@ class SaleOrderLine(models.Model):
         precompute=True,
         readonly=False,
     )  # The section or subsection this line belongs to.
+    # The lines (not sections) that belong to this section or subsection.
     child_ids = fields.One2many(comodel_name='sale.order.line', inverse_name='parent_id')
     collapse_prices = fields.Boolean(
         string="Collapse Prices",
@@ -1482,39 +1483,27 @@ class SaleOrderLine(models.Model):
         """
         self.ensure_one()
 
-        def is_relevant_line(line_):
-            """Return whether the line is a direct or indirect child of the section."""
-            is_direct_child = line_.parent_id == self and not line_.display_type
-            is_indirect_child = (
-                self.display_type == 'line_section'
-                and line_.parent_id
-                and line_.parent_id.display_type == 'line_subsection'
-                and line_.parent_id.parent_id == self
-            )
-            return is_direct_child or is_indirect_child
-
-        section_lines = self.order_id.order_line.filtered(is_relevant_line)
-        result = []
-        for taxes, lines in groupby(section_lines, key=lambda l: l.tax_ids):
-            tax_labels = [tax.tax_label for tax in taxes if tax.tax_label]
-            subtotal = sum(l.price_subtotal for l in lines)
-            result.append({
-                'name': self.name,
-                'taxes': tax_labels,
-                'price_subtotal': subtotal,
-            })
-
-        return result or [{
-            'name': self.name,
-            'taxes': [],
+        section_lines = (self.child_ids + self.child_ids.child_ids).filtered(
+            lambda sol: not sol.display_type
+        )
+        return [
+            {
+                'tax_labels': [tax.tax_label for tax in taxes if tax.tax_label],
+                'price_subtotal': sum(lines.mapped('price_subtotal')),
+                'price_total': sum(lines.mapped('price_total')),
+            }
+            for taxes, lines in section_lines.grouped('tax_ids')
+        ] or [{
+            'tax_labels': [],
             'price_subtotal': 0.0,
+            'price_total': 0.0,
         }]
 
-    def get_parent_section_line(self):
-        if not self.display_type and self.parent_id.display_type == 'line_subsection':
-            return self.parent_id.parent_id
-
-        return self.parent_id
+    def _get_section_totals(self, totals_field):
+        """Return the total/subtotal amount sale order lines linked to section."""
+        self.ensure_one()
+        section_lines = self.child_ids + self.child_ids.child_ids
+        return sum(section_lines.mapped(totals_field))
 
     #=== CORE METHODS OVERRIDES ===#
 
