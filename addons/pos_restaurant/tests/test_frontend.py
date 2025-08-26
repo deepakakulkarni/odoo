@@ -259,10 +259,19 @@ class TestFrontend(TestFrontendCommon):
         order_tips.sort()
         self.assertEqual(order_tips, [0.0, 0.4, 1.0, 1.0, 1.5])
 
+<<<<<<< 6e781f113dc2145623e92f8292af0493f6154861
         order1 = self.env['pos.order'].search([('pos_reference', 'ilike', '%-00001')], limit=1, order='id desc')
         self.assertEqual(order1.payment_ids.amount, 2.4)
 
         order4 = self.env['pos.order'].search([('pos_reference', 'ilike', '%-00004')], limit=1, order='id desc')
+||||||| 0a5ecaaf57d0ef9bf9ff963ffdcf742d065b15f1
+        order1 = self.env['pos.order'].search([('pos_reference', 'ilike', '%-0001')], limit=1, order='id desc')
+        self.assertEqual(order1.payment_ids.amount, 2.4)
+
+        order4 = self.env['pos.order'].search([('pos_reference', 'ilike', '%-0004')], limit=1, order='id desc')
+=======
+        order4 = self.env['pos.order'].search([('pos_reference', 'ilike', '%-0004')], limit=1, order='id desc')
+>>>>>>> 5e8768f035f29d1185146c04a3f41873e0c3272e
         self.assertEqual(order4.customer_count, 2)
 
     def test_06_split_bill_screen(self):
