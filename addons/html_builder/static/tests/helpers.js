@@ -35,7 +35,7 @@ export function patchWithCleanupImg() {
     });
 }
 
-function getSnippetView(snippets) {
+export function getSnippetView(snippets) {
     const { snippet_groups, snippet_custom, snippet_structure, snippet_content } = snippets;
     return `
     <snippets id="snippet_groups" string="Categories">
@@ -50,6 +50,17 @@ function getSnippetView(snippets) {
     <snippets id="snippet_content" string="Inner Content">
         ${(snippet_content || []).join("")}
     </snippets>`;
+}
+
+export function getInnerContent({
+    name,
+    content,
+    keywords = [],
+    imagePreview = "",
+    thumbnail = "",
+}) {
+    keywords = keywords.join(", ");
+    return `<div name="${name}" data-oe-type="snippet" data-oe-snippet-id="456" data-o-image-preview="${imagePreview}" data-oe-thumbnail="${thumbnail}" data-oe-keywords="${keywords}">${content}</div>`;
 }
 
 /**
@@ -221,19 +232,23 @@ export async function setupHTMLBuilder(
         Plugins.push(P);
     }
 
-    const BuilderTestPlugins = registry.category("builder-test-plugins").getAll();
-    Plugins.push(...BuilderTestPlugins);
+    const BuilderPlugins = registry.category("builder-plugins").getAll();
+    Plugins.push(...BuilderPlugins);
 
     let _resolve;
     const prom = new Promise((resolve) => {
         _resolve = resolve;
     });
 
+    let editableContent;
     // hack to get a promise that resolves when editor is ready
     patchWithCleanup(SetupEditorPlugin.prototype, {
         setup() {
             super.setup();
             _resolve();
+            editableContent = this.getEditableElements(
+                '.oe_structure.oe_empty, [data-oe-type="html"]'
+            )[0];
         },
     });
     let attachedEditor;
@@ -259,16 +274,17 @@ export async function setupHTMLBuilder(
     await prom;
     await animationFrame();
     return {
-        editor: attachedEditor,
+        getEditor: () => attachedEditor,
+        getEditableContent: () => editableContent,
         contentEl: comp.iframeRef.el.contentDocument.body.firstChild.firstChild,
         builderEl: comp.env.builderRef.el.querySelector(".o-website-builder_sidebar"),
     };
 }
 
 export function addBuilderPlugin(Plugin) {
-    registry.category("builder-test-plugins").add(Plugin.id, Plugin);
+    registry.category("builder-plugins").add(Plugin.id, Plugin);
     after(() => {
-        registry.category("builder-test-plugins").remove(Plugin.id);
+        registry.category("builder-plugins").remove(Plugin.id);
     });
 }
 
@@ -277,20 +293,28 @@ export function addBuilderOption({
     exclude,
     applyTo,
     template,
-    OptionComponent,
+    Component,
     sequence,
     cleanForSave,
     props,
+    editableOnly,
+    title,
+    reloadTarget,
 }) {
     const pluginId = uniqueId("test-option");
     const option = {
-        OptionComponent: OptionComponent,
+        pluginId,
+        OptionComponent: Component,
         template,
         selector,
         exclude,
         applyTo,
+        sequence,
         cleanForSave,
         props,
+        editableOnly,
+        title,
+        reloadTarget,
     };
 
     const P = {
@@ -351,9 +375,9 @@ export function addDropZoneSelector(selector) {
         };
     }
 
-    registry.category("website-plugins").add(pluginId, P);
+    registry.category("builder-plugins").add(pluginId, P);
     after(() => {
-        registry.category("website-plugins").remove(P);
+        registry.category("builder-plugins").remove(P);
     });
 }
 
@@ -435,6 +459,9 @@ export function createTestSnippets({ snippets: snippetConfigs = [], withName = f
     });
 }
 
+export const dummyBase64Img =
+    "data:image/png;base64, iVBORw0KGgoAAAANSUhEUgAAAAUA\n        AAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO\n            9TXL0Y4OHwAAAABJRU5ErkJggg==";
+
 export async function setupHTMLBuilderWithDummySnippet(content) {
     const snippetEl = `<section class="s_test" data-snippet="s_test" data-name="Test">
             <div class="test_a"></div>
@@ -460,7 +487,6 @@ export async function setupHTMLBuilderWithDummySnippet(content) {
             ),
         },
     };
-    const { contentEl } = await setupHTMLBuilder(content || "", snippetsStructure);
 
-    return { contentEl };
+    return await setupHTMLBuilder(content || "", snippetsStructure);
 }

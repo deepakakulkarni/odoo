@@ -3,31 +3,24 @@ import { describe, expect, test } from "@odoo/hoot";
 import { animationFrame, hover, queryAllTexts, queryOne, waitFor } from "@odoo/hoot-dom";
 import { xml } from "@odoo/owl";
 import { contains } from "@web/../tests/web_test_helpers";
-import {
-    addOption,
-    defineWebsiteModels,
-    setupWebsiteBuilder,
-} from "@website/../tests/builder/website_helpers";
 
 describe("website tests", () => {
-    defineWebsiteModels();
-
     test("show row title", async () => {
-        addOption({
+        addBuilderOption({
             selector: ".test-options-target",
             template: xml`<BuilderRow label="'my label'">row text</BuilderRow>`,
         });
-        await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+        await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
         await contains(":iframe .test-options-target").click();
         expect(".options-container").toBeVisible();
         expect(".hb-row .text-nowrap").toHaveText("my label");
     });
     test("show row tooltip", async () => {
-        addOption({
+        addBuilderOption({
             selector: ".test-options-target",
             template: xml`<BuilderRow label="'my label'" tooltip="'my tooltip'">row text</BuilderRow>`,
         });
-        await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+        await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
         await contains(":iframe .test-options-target").click();
         expect(".options-container").toBeVisible();
         expect(".hb-row .text-nowrap").toHaveText("my label");
@@ -39,25 +32,25 @@ describe("website tests", () => {
         expect(".o-tooltip").not.toHaveCount();
     });
     test("hide empty row and display row with content", async () => {
-        addOption({
+        addBuilderOption({
             selector: ".parent-target",
             template: xml`<BuilderRow label="'Row 1'">
                     <BuilderButton applyTo="'.child-target'" classAction="'my-custom-class'"/>
                 </BuilderRow>`,
         });
-        addOption({
+        addBuilderOption({
             selector: ".parent-target",
             template: xml`<BuilderRow label="'Row 2'">
                     <BuilderButton applyTo="':not(.my-custom-class)'" classAction="'test'"/>
                 </BuilderRow>`,
         });
-        addOption({
+        addBuilderOption({
             selector: ".parent-target",
             template: xml`<BuilderRow label="'Row 3'">
                     <BuilderButton applyTo="'.my-custom-class'" classAction="'test'"/>
                 </BuilderRow>`,
         });
-        await setupWebsiteBuilder(
+        await setupHTMLBuilder(
             `<div class="parent-target"><div class="child-target">b</div></div>`
         );
         const selectorRowLabel = ".options-container .hb-row:not(.d-none) .hb-row-label";
@@ -89,22 +82,22 @@ describe("website tests", () => {
 
     describe("BuilderRow with collapse content", () => {
         test("expand=false is collapsed by default", async () => {
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: collapseOptionTemplate(),
             });
-            await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+            await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
             await contains(":iframe .test-options-target").click();
             expect(".options-container").toBeVisible();
             expect(".o_hb_collapse_toggler:not(.d-none)").not.toHaveClass("active");
         });
 
         test("expand=true is expanded by default", async () => {
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: collapseOptionTemplate({ dependency: false, expand: true }),
             });
-            await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+            await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
             await contains(":iframe .test-options-target").click();
             expect(".options-container").toBeVisible();
             await animationFrame();
@@ -112,25 +105,25 @@ describe("website tests", () => {
         });
 
         test("Toggler button is not visible if no dependency is active", async () => {
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: collapseOptionTemplate({
                     dependency: true,
                     observeCollapseContent: true,
                 }),
             });
-            await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+            await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
             await contains(":iframe .test-options-target").click();
             expect(".options-container").toBeVisible();
             expect(".o_hb_collapse_toggler:not(.d-none)").toHaveCount(0);
         });
 
         test("expand=true works when a dependency becomes active", async () => {
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: collapseOptionTemplate({ dependency: true, expand: true }),
             });
-            await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+            await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
             await contains(":iframe .test-options-target").click();
             expect(".options-container").toBeVisible();
             await contains(".options-container button[data-class-action='a']").click();
@@ -141,7 +134,7 @@ describe("website tests", () => {
         });
 
         test("Collapse works with several dependencies", async () => {
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: xml`
                 <BuilderRow label="'Test Collapse'" expand="true">
@@ -159,7 +152,7 @@ describe("website tests", () => {
                     </t>
                 </BuilderRow>`,
             });
-            await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+            await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
             await contains(":iframe .test-options-target").click();
             expect(".options-container").toBeVisible();
             expect(".o_hb_collapse_toggler:not(.d-none)").toHaveCount(0);
@@ -178,11 +171,11 @@ describe("website tests", () => {
         });
 
         test("Click on toggler collapses / expands the BuilderRow", async () => {
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: collapseOptionTemplate(),
             });
-            await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+            await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
             await contains(":iframe .test-options-target").click();
             expect(".options-container").toBeVisible();
             expect(".o_hb_collapse_toggler:not(.d-none)").not.toHaveClass("active");
@@ -196,11 +189,11 @@ describe("website tests", () => {
         });
 
         test("Click on toggler collapses / expands the BuilderRow (with observeCollapseContent)", async () => {
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: collapseOptionTemplate({ observeCollapseContent: true }),
             });
-            await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+            await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
             await contains(":iframe .test-options-target").click();
             expect(".options-container").toBeVisible();
             expect(".o_hb_collapse_toggler:not(.d-none)").not.toHaveClass("active");
@@ -214,11 +207,11 @@ describe("website tests", () => {
         });
 
         test("Click header row's label collapses / expands the BuilderRow", async () => {
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: collapseOptionTemplate(),
             });
-            await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+            await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
             await contains(":iframe .test-options-target").click();
             expect(".options-container").toBeVisible();
             expect(".o_hb_collapse_toggler:not(.d-none)").not.toHaveClass("active");
@@ -232,11 +225,11 @@ describe("website tests", () => {
         });
 
         test("Click header row's label collapses / expands the BuilderRow (with observeCollapseContent)", async () => {
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: collapseOptionTemplate({ observeCollapseContent: true }),
             });
-            await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+            await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
             await contains(":iframe .test-options-target").click();
             expect(".options-container").toBeVisible();
             expect(".o_hb_collapse_toggler:not(.d-none)").not.toHaveClass("active");
@@ -250,15 +243,15 @@ describe("website tests", () => {
         });
 
         test("Two BuilderRows with collapse content on the same option are toggled independently", async () => {
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: collapseOptionTemplate({ dependency: true, expand: true }),
             });
-            addOption({
+            addBuilderOption({
                 selector: ".test-options-target",
                 template: collapseOptionTemplate(),
             });
-            await setupWebsiteBuilder(`<div class="test-options-target">b</div>`);
+            await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
             await contains(":iframe .test-options-target").click();
             expect(".options-container").toBeVisible();
             await animationFrame();

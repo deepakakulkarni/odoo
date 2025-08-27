@@ -1,4 +1,8 @@
-import { patchWithCleanupImg } from "@html_builder/../tests/helpers";
+import {
+    getSnippetStructure,
+    getSnippetView,
+    patchWithCleanupImg,
+} from "@html_builder/../tests/helpers";
 import { Builder } from "@html_builder/builder";
 import { SetupEditorPlugin } from "@html_builder/core/setup_editor_plugin";
 import { VersionControlPlugin } from "@html_builder/core/version_control_plugin";
@@ -408,50 +412,6 @@ export async function modifyText(editor, editableContent) {
     editor.shared.history.addStep();
     await insertText(editor, "1");
 }
-
-export function getSnippetView(snippets) {
-    const { snippet_groups, snippet_custom, snippet_structure, snippet_content } = snippets;
-    return `
-    <snippets id="snippet_groups" string="Categories">
-        ${(snippet_groups || []).join("")}
-    </snippets>
-    <snippets id="snippet_structure" string="Structure">
-        ${(snippet_structure || []).join("")}
-    </snippets>
-    <snippets id="snippet_custom" string="Custom">
-        ${(snippet_custom || []).join("")}
-    </snippets>
-    <snippets id="snippet_content" string="Inner Content">
-        ${(snippet_content || []).join("")}
-    </snippets>`;
-}
-
-export function getSnippetStructure({
-    name,
-    content,
-    keywords = [],
-    groupName,
-    imagePreview = "",
-    moduleId = "",
-    moduleDisplayName = "",
-}) {
-    keywords = keywords.join(", ");
-    return `<div name="${name}" data-oe-snippet-id="123" data-o-image-preview="${imagePreview}" data-oe-keywords="${keywords}" data-o-group="${groupName}" data-module-id="${moduleId}" data-module-display-name="${moduleDisplayName}">${content}</div>`;
-}
-
-export function getInnerContent({
-    name,
-    content,
-    keywords = [],
-    imagePreview = "",
-    thumbnail = "",
-}) {
-    keywords = keywords.join(", ");
-    return `<div name="${name}" data-oe-type="snippet" data-oe-snippet-id="456" data-o-image-preview="${imagePreview}" data-oe-thumbnail="${thumbnail}" data-oe-keywords="${keywords}">${content}</div>`;
-}
-
-export const dummyBase64Img =
-    "data:image/png;base64, iVBORw0KGgoAAAANSUhEUgAAAAUA\n        AAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO\n            9TXL0Y4OHwAAAABJRU5ErkJggg==";
 
 export async function setupWebsiteBuilderWithDummySnippet(content) {
     const getSnippetEl = (withColoredLevelClass = false) => {
