@@ -319,17 +319,11 @@ class SaleOrderLine(models.Model):
     child_ids = fields.One2many(comodel_name='sale.order.line', inverse_name='parent_id')
     collapse_prices = fields.Boolean(
         string="Collapse Prices",
-        compute='_compute_section_visibility_fields',
-        store=True,
-        readonly=False,
-        precompute=True,
+        copy=True,
     )  # Whether this section's lines' prices will be hidden in reports and in the portal.
     collapse_composition = fields.Boolean(
         string="Collapse Composition",
-        compute='_compute_section_visibility_fields',
-        store=True,
-        readonly=False,
-        precompute=True,
+        copy=True,
     )  # Whether this section's lines will be hidden in reports and in the portal.
 
     #=== COMPUTE METHODS ===#
@@ -1183,33 +1177,20 @@ class SaleOrderLine(models.Model):
 
     @api.depends('order_id')
     def _compute_parent_id(self):
-        for lines in self.grouped('order_id').values():
-            last_section = False
-            last_sub = False
+        for _orders, lines in self.grouped('order_id').items():
+            current_section = None
+            current_subsection = None
             for line in lines.sorted('sequence'):
                 if line.display_type == 'line_section':
-                    last_section = line
-                    line.parent_id = False
-                    last_sub = False
+                    line.parent_id = None
+                    current_section = line
+                    current_subsection = None  # Reset subsection when entering a new section.
                 elif line.display_type == 'line_subsection':
-                    line.parent_id = last_section
-                    last_sub = line
-                else:
-                    line.parent_id = last_sub or last_section or False
-
-    @api.depends('order_id.order_line.parent_id')
-    def _compute_section_visibility_fields(self):
-        for order in self.grouped('order_id'):
-            for line in order.order_line.sorted('sequence'):
-                if line.display_type == 'line_section':
-                    continue
-
-                if line.display_type == 'line_subsection':
-                    line.collapse_prices = line.collapse_prices or line.parent_id.collapse_prices
-                    line.collapse_composition = line.collapse_composition or line.parent_id.collapse_composition
-                else:
-                    line.collapse_prices = line.parent_id.collapse_prices
-                    line.collapse_composition = line.parent_id.collapse_composition
+                    line.parent_id = current_section
+                    current_subsection = line
+                else:  # Product/Note lines
+                    # Link to the current subsection or fall back to the current section.
+                    line.parent_id = current_subsection or current_section
 
     #=== CONSTRAINT METHODS ===#
 
@@ -1498,6 +1479,12 @@ class SaleOrderLine(models.Model):
             'price_subtotal': 0.0,
             'price_total': 0.0,
         }]
+
+    def get_parent_section_line(self):
+        if not self.display_type and self.parent_id.display_type == 'line_subsection':
+            return self.parent_id.parent_id
+
+        return self.parent_id
 
     def _get_section_totals(self, totals_field):
         """Return the total/subtotal amount sale order lines linked to section."""

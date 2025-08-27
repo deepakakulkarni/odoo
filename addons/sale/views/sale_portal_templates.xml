@@ -736,6 +736,8 @@
                             <t t-set="current_section" t-value="None"/>
                             <t t-set="current_subsection" t-value="None"/>
                             <t t-set="price_field" t-value="'price_total' if hide_taxes else 'price_subtotal'"/>
+                            <t t-set="hide_composition" t-value="false"/>
+                            <t t-set="hide_prices" t-value="false"/>
 
                             <t t-foreach="lines_to_report" t-as="line">
 
@@ -751,12 +753,16 @@
                                 <t t-if="is_section">
                                     <t t-set="current_section" t-value="line"/>
                                     <t t-set="current_subsection" t-value="None"/>
+                                    <t t-set="hide_prices" t-value="line.collapse_prices"/>
+                                    <t t-set="hide_composition" t-value="line.collapse_composition"/>
                                 </t>
                                 <t t-elif="is_subsection">
                                     <t t-set="current_subsection" t-value="line"/>
+                                    <t t-set="hide_prices" t-value="hide_prices or line.collapse_prices"/>
+                                    <t t-set="hide_composition" t-value="hide_composition or line.collapse_composition"/>
                                 </t>
 
-                                <t t-if="not line.collapse_composition">
+                                <t t-if="not hide_composition">
                                     <tr
                                         t-if="is_section or is_subsection"
                                         name="tr_section"
@@ -801,7 +807,7 @@
                                             name="td_product_name"
                                             t-attf-class="px-{{line_padding}}"
                                         >
-                                            <span t-field="line.name"/>
+                                            <span name="span_product_name" t-field="line.name"/>
                                         </td>
                                         <td name="td_product_quantity" class="text-end">
                                             <div id="quote_qty">
@@ -813,7 +819,7 @@
                                             name="td_product_priceunit"
                                             t-attf-class="text-end {{ 'd-none d-sm-table-cell' if report_type == 'html' else '' }}"
                                         >
-                                            <t t-if="not line.collapse_prices">
+                                            <t t-if="not hide_prices">
                                                 <div
                                                     t-if="line.discount &gt;= 0"
                                                     t-field="line.price_unit"
@@ -830,7 +836,7 @@
                                             </t>
                                         </td>
                                         <td t-if="display_discount" name="td_product_discount" t-attf-class="text-end {{ 'd-none d-sm-table-cell' if report_type == 'html' else '' }}">
-                                            <t t-if="not line.collapse_prices">
+                                            <t t-if="not hide_prices">
                                                 <!-- ! Always check collapse_prices separately; keep discount condition below for XPath -->
                                                 <strong t-if="line.discount &gt; 0" class="text-info">
                                                     <t t-out="((line.discount % 1) and '%s' or '%d') % line.discount"/>%
@@ -841,7 +847,7 @@
                                             <span t-out="', '.join(map(lambda x: (x.name), line.tax_ids))"/>
                                         </td>
                                         <td t-if="not line.is_downpayment" name="td_product_subtotal" class="text-end">
-                                            <t t-if="not line.collapse_prices">
+                                            <t t-if="not hide_prices">
                                                 <span
                                                     t-if="price_field == 'price_subtotal'"
                                                     t-field="line.price_subtotal"
