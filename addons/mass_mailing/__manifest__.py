@@ -11,6 +11,7 @@
     'depends': [
         'contacts',
         'mail',
+        'html_builder',
         'utm',
         'link_tracker',
         'web_editor',
@@ -94,6 +95,41 @@
     ],
     'application': True,
     'assets': {
+        'mass_mailing.assets_builder': [  # equivalent html_builder.assets in website_builder_action.xml
+            # lazy builder assets NOT applied in iframe
+            ('include', 'html_builder.assets'),
+            'mass_mailing/static/src/builder/**/*',
+        ],
+        # TODO EGGMAIL: evaluate if necessary to have interactions for mass_mailing
+        # 'mass_mailing.assets_iframe_core': [  # web.assets_frontend lite, minimal env to spawn interactions
+        #     # minimal JS assets required to view the mail content
+        # ],
+        'mass_mailing.assets_iframe_style': [  # equivalent website.inside_builder_style in website_builder_action.js
+            # minimal style assets required to view the mail content
+            # convert_inline ONLY uses this and inline styles.
+            #
+            # TODO EGGMAIL: recreate a scss bundle that is strictly used in relation with convert_inline
+            # if there is "editor style" to include, put it in `mass_mailing.assets_iframe_edit``
+            ### CSS part of wysiwyg_iframe_editor_assets
+
+            ### iframe_css_assets_edit fast selection
+            ('include', 'mass_mailing.iframe_css_assets_edit'),
+            ('include', 'web_editor.wysiwyg_iframe_editor_assets'),
+            ('include', 'html_builder.inside_builder_style'),
+            'mass_mailing/static/src/iframe_assets/**/*',
+            'mass_mailing/static/src/theme_assets/**/*',
+        ],
+        'mass_mailing.assets_iframe_edit': [  # equivalent html_builder.assets_edit_frontend in website_builder_action.js
+            # JS and style assets required to edit the mail content
+        ],
+        'mass_mailing.assets_iframe_dark': [  # separated complement of assets_iframe_style for dark mode
+            # style assets for dark mode. Not used by convert_inline.
+            # TODO EGGMAIL: investigate how this can behave properly with convert_inline (i.e. user chooses pretty colors for
+            # dark mode, but these colors are not pretty when the dark mode is not there anymore after sending the mail).
+        ],
+        'html_builder.iframe_add_dialog': [
+            'mass_mailing/static/src/builder/snippet_viewer/*.scss',
+        ],
         'mass_mailing.iframe_css_assets_edit': [
             ('include', 'mass_mailing.assets_mail_themes'),
             ('include', 'web.assets_frontend'),
@@ -119,6 +155,9 @@
             'mass_mailing/static/src/scss/mass_mailing.wysiwyg.scss',
         ],
         'web.assets_backend': [
+            'mass_mailing/static/src/fields/**/*',
+            'mass_mailing/static/src/themes/**/*',
+            'mass_mailing/static/src/iframe/**/*',
             'mass_mailing/static/src/scss/mailing_filter_widget.scss',
             'mass_mailing/static/src/scss/mass_mailing.scss',
             'mass_mailing/static/src/scss/mass_mailing_mobile.scss',
@@ -173,6 +212,7 @@
         ],
         'web.assets_unit_tests': [
             'mass_mailing/static/tests/mass_mailing_favourite_filter.test.js',
+            'mass_mailing/static/tests/mass_mailing_html_field.test.js',
         ],
     },
     'author': 'Odoo S.A.',
