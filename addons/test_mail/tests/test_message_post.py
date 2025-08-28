@@ -1126,6 +1126,41 @@ class TestMessagePost(TestMessagePostCommon, CronMixinCase):
                 )
 
     @users('employee')
+    def test_message_post_recipients_to_email_address(self):
+        """ Test support of posting with emails, not only partners. """
+        test_record = self.test_record.with_env(self.env)
+        email_to_lst = [
+            '"Dade" <das.deboulonneur@fleurus.example.com>',
+            '"Dide" <die.deboulonneur@fleurus.example.com>',
+        ]
+        email_to_normalized_lst = [
+            'das.deboulonneur@fleurus.example.com',
+            'die.deboulonneur@fleurus.example.com',
+        ]
+        self.assertFalse(self.env['res.partner'].search([('email_normalized', 'in', email_to_normalized_lst)]))
+
+        with self.mock_mail_gateway():
+            test_record.message_post(
+                body='Test with email recipients',
+                message_type='comment',
+                partner_ids=[self.partner_1.id],
+                outgoing_email_to=','.join(email_to_lst),
+                subject='Email recipients',
+                subtype_xmlid='mt_comment',
+            )
+        # one mail for the asked recipient
+        self.assertMailMail(
+            self.partner_1, 'sent',
+            author=self.partner_employee,
+        )
+        # one mail to all emails
+        self.assertMailMail(
+            self.env['res.partner'], 'sent',
+            author=self.partner_employee,
+            email_to_all=email_to_normalized_lst,
+        )
+
+    @users('employee')
     @mute_logger('odoo.addons.mail.models.mail_mail', 'odoo.addons.mail.models.mail_message_schedule', 'odoo.models.unlink')
     def test_message_post_schedule(self):
         """ Test delaying notifications through scheduled_date usage """
