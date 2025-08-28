@@ -2,6 +2,7 @@
 
 from base64 import b64encode
 from decorator import decorator
+from lxml import etree
 import uuid
 
 from odoo import _, fields, modules
@@ -103,9 +104,30 @@ def _mock_get_peppol_verification_state(func, self, *args, **kwargs):
         return 'not_valid_format'
     return 'valid'
 
-def _mock_check_peppol_participant_exists(func, self, *args, **kwargs):
-    # in demo, no participant already exists
-    return False
+
+def _mock_get_peppol_participant_service_group_response(func, self, peppol_participant_id):
+    response = f"""
+        <smp:ServiceGroup xmlns:wsa="http://www.w3.org/2005/08/addressing" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:smp="http://busdox.org/serviceMetadata/publishing/1.0/" xmlns:id="http://busdox.org/transport/identifiers/1.0/">
+            <id:ParticipantIdentifier scheme="iso6523-actorid-upis">{peppol_participant_id}</id:ParticipantIdentifier>
+            <smp:ServiceMetadataReferenceCollection>
+                <smp:ServiceMetadataReference href="http://peppol-smp-test.odoo.com/iso6523-actorid-upis%3A%3A9938%3Alu75425064/services/busdox-docid-qns%3A%3Aurn%3Aoasis%3Anames%3Aspecification%3Aubl%3Aschema%3Axsd%3AInvoice-2%3A%3AInvoice%23%23urn%3Acen.eu%3Aen16931%3A2017%23compliant%23urn%3Afdc%3Apeppol.eu%3A2017%3Apoacc%3Abilling%3A3.0%3A%3A2.1"/>
+            </smp:ServiceMetadataReferenceCollection>
+            <script/>
+        </smp:ServiceGroup>
+    """
+    return etree.fromstring(response)
+
+
+def _mock_get_best_accepted_document_type(func, self, document_type_to_check, document_types_to_match):
+    return document_type_to_check
+
+
+def _mock_check_peppol_participant_is_valid(func, self, service_group_response):
+    # in demo, all participants exist,
+    # except the company's partner (to allow registering it as receiver)
+    company_partner = self.env.company.partner_id
+    company_participant_id = self.env['res.partner']._get_peppol_participant_id(company_partner.peppol_eas, company_partner.peppol_endpoint)
+    return service_group_response.findtext('{*}ParticipantIdentifier') != company_participant_id
 
 
 def _mock_register_proxy_user(func, self, *args, **kwargs):
@@ -134,7 +156,9 @@ def _mock_register_proxy_user(func, self, *args, **kwargs):
 _demo_behaviour = {
     '_call_peppol_proxy': _mock_call_peppol_proxy,  # account_edi_proxy_client.user
     '_get_peppol_verification_state': _mock_get_peppol_verification_state,  # res.partner
-    '_check_peppol_participant_exists': _mock_check_peppol_participant_exists,  # res.partner
+    '_get_peppol_participant_service_group_response': _mock_get_peppol_participant_service_group_response,  # res.partner
+    '_get_best_accepted_document_type': _mock_get_best_accepted_document_type,  # res.partner
+    '_check_peppol_participant_is_valid': _mock_check_peppol_participant_is_valid,  # res.partner
     '_register_proxy_user': _mock_register_proxy_user,  # account_edi_proxy_client.user
 }
 
