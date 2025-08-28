@@ -137,7 +137,7 @@ export class ColorPicker extends Component {
     }
 
     onColorPreview(ev) {
-        const color = ev.hex ? ev.hex : this.processColorFromEvent(ev);
+        const color = ev.hex || ev.gradient || this.processColorFromEvent(ev);
         this.props.applyColorPreview(color);
     }
 

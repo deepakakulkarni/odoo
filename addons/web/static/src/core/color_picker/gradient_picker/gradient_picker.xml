@@ -108,7 +108,7 @@
 
             <ColorPicker
                 onColorSelect.bind="onColorChange"
-                onColorPreview.bind="onColorChange"
+                onColorPreview.bind="onColorPreview"
                 defaultColor="this.currentColorHex"
                 selectedColor="this.currentColorHex"
                 showRgbaField="false"
