@@ -17,8 +17,8 @@ class CountdownOptionPlugin extends Plugin {
             }),
             withSequence(SNIPPET_SPECIFIC_END, {
                 template: "website.CountdownInlineOptionStyle",
-                selector: ".s_countdown_inline",
-                applyTo: ".s_countdown_inline_wrapper",
+                selector: ".s_countdown",
+                applyTo: ".s_countdown_canvas_wrapper",
             }),
         ],
         so_content_addition_selector: [".s_countdown"],
