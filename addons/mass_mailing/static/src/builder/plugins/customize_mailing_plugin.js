@@ -35,25 +35,13 @@ export const BTN_SIZE_STYLES = {
 export class CustomizeMailingPlugin extends Plugin {
     static id = "mass_mailing.CustomizeMailingPlugin";
     static dependencies = [];
-    static shared = [
-        "addCSSRule",
-        "convertObjectToRuleStyle",
-        "getRule",
-        "getVariableValue",
-        "setVariable",
-        "transformFontFamilySelector",
-    ];
+    static shared = ["getVariableValue", "setVariable"];
 
     resources = {
         builder_actions: {
             CustomizeMailingVariable,
         },
         clean_for_save_handlers: ({ root }) => this.cleanForSave(root),
-        /**
-         *
-         * @param {Document} contentDocument
-         * @returns {CSSStyleSheet}
-         */
         snippet_preview_dialog_stylesheets_handlers: ({ iframe }) => {
             const styleSheet = this.extractStylesheetForPreview(iframe.contentDocument);
             iframe.contentDocument.adoptedStyleSheets.push(styleSheet);
@@ -63,9 +51,7 @@ export class CustomizeMailingPlugin extends Plugin {
 
     setup() {
         this.iframeWindow = this.document.defaultView;
-        // TODO EGGMAIL: evaluate if assets must be cleaned (i.e. ('include', 'web._assets_helpers'))
-        // because there were not present in the previous implementation of mass_mailing.
-        // to have priority over some rules from this asset, the `cssPrefix` is intentionally made
+        // To have priority over some rules from style assets, the `cssPrefix` is intentionally made
         // very specific (3 depth level).
         this.cssPrefix = ".o_layout .o_mail_wrapper .o_mail_wrapper_td";
         this.styleSheet = new this.iframeWindow.CSSStyleSheet();
@@ -94,20 +80,6 @@ export class CustomizeMailingPlugin extends Plugin {
         }
         styleEl.textContent = cssTextArray.join("\n");
         layoutEl.prepend(styleEl);
-    }
-
-    convertObjectToRuleStyle(styleObject) {
-        const ruleStyle = Object.keys(styleObject);
-        const prefixRegex = /^(.+?)(?:\s*!important)?;?$/;
-        const priorityRegex = /\s*!important(?=;?$)/;
-        Object.assign(ruleStyle, {
-            styleObject,
-            getPropertyValue: (styleName) =>
-                (styleObject[styleName] ?? "").match(prefixRegex)?.[1].trim() ?? "",
-            getPropertyPriority: (styleName) =>
-                (styleObject[styleName] ?? "").match(priorityRegex)?.[1] ? "important" : "",
-        });
-        return ruleStyle;
     }
 
     extractStylesheetForPreview(contentDocument) {
@@ -159,18 +131,13 @@ export class CustomizeMailingPlugin extends Plugin {
         const rules = [...styleEl.sheet.cssRules];
         for (const rule of rules) {
             for (const selector of rule.selectorText.split(RE_COMMAS_OUTSIDE_PARENTHESES)) {
-                for (const style of rule.style) {
+                for (const property of rule.style) {
                     let selectors = [selector];
-                    if (style === "font-family") {
-                        // TODO EGGMAIL: maybe a better way to protect FontAwesome.
-                        // Ensure font-family gets passed to all descendants and never
-                        // overwrite font awesome.
-                        // currently the `variable` flow does not handle custom selectors
-                        // for font-family, this needs to be reworked
+                    if (property === "font-family") {
                         selectors = this.transformFontFamilySelector(selector);
                     }
                     for (const selector of selectors) {
-                        this.addCSSRule(selector, rule.style, [style]);
+                        this.addCSSRule(selector, rule.style, property);
                     }
                 }
             }
@@ -206,6 +173,9 @@ export class CustomizeMailingPlugin extends Plugin {
         }
     }
 
+    /**
+     * Ensure that FontAwesome icons are not impacted by font-family selectors
+     */
     transformFontFamilySelector(selector) {
         if (selector.trim().endsWith(":not(.fa)")) {
             return [selector];
@@ -217,24 +187,19 @@ export class CustomizeMailingPlugin extends Plugin {
         }
     }
 
-    // TODO EGGMAIL: currently receives a CSSStyleDeclaration as ruleStyle
-    // which is not convenient since it can not be created manually
-    // change/adapt API and usages, see convertObjectToRuleStyle
-    // Prefer using a mail variable.
-    addCSSRule(selector, ruleStyle, whitelist) {
-        const IframeCSSStyleDeclaration = this.iframeWindow.CSSStyleDeclaration;
-        if (!(ruleStyle instanceof IframeCSSStyleDeclaration)) {
-            ruleStyle = this.convertObjectToRuleStyle(ruleStyle);
-        }
+    /**
+     * @param {String} selector
+     * @param {CSSStyleDeclaration} ruleStyle
+     * @param {String} property
+     */
+    addCSSRule(selector, ruleStyle, property) {
         selector = selector.trim();
         const rule = this.getRule(selector);
-        for (const property of whitelist ?? ruleStyle) {
-            rule.style.setProperty(
-                property,
-                ruleStyle.getPropertyValue(property),
-                ruleStyle.getPropertyPriority(property)
-            );
-        }
+        rule.style.setProperty(
+            property,
+            ruleStyle.getPropertyValue(property),
+            ruleStyle.getPropertyPriority(property)
+        );
     }
 }
 

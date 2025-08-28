@@ -86,7 +86,7 @@ describe("field HTML", () => {
     beforeEach(() => {
         patchWithCleanup(MassMailingIframe.prototype, {
             // Css assets are not needed for these tests.
-            loadAssetsEditBundle() {},
+            loadIframeAssets() {},
         });
     });
     test("save arch and html", async () => {

@@ -15,6 +15,10 @@ body:not(.o_mass_mailing_iframe_fullscreen, .o_mass_mailing_iframe_mobile) {
 
 body {
     &.o_mass_mailing_iframe_fullscreen {
+        .o_layout {
+            display: grid;
+            align-items: center;
+        }
         .o_layout > .container {
             padding-bottom: 2%;
         }

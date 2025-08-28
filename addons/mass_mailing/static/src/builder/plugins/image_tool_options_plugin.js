@@ -44,6 +44,7 @@ export class MassMailingImageToolOption extends ImageToolOption {
 
 patch(CropImageAction.prototype, {
     setup() {
+        super.setup();
         this.withLoadingEffect =
             closestElement(this.editable, ".o_mass_mailing_with_builder") !== null;
     },

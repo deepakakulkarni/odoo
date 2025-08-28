@@ -17,7 +17,6 @@ function getClassName(name) {
     return name ? "o_" + name + "_theme" : "";
 }
 
-// TODO EGGMAIL: use data-name directly instead of the class
 function getNameFromClass(className) {
     const match = className.match(/^o_(.*)_theme$/);
     return match ? match[1] : undefined;
@@ -33,8 +32,6 @@ export class ThemeModel extends Reactive {
     }
 
     computeThemesTemplates(asset, themesEl) {
-        // TODO EGGMAIL: do we have to use database records for themes? Why not
-        // use assets? Do users have to be able to modify their DB to add templates?
         for (const theme of children(themesEl)) {
             this.preProcessImages(theme);
             const themeOptions = {
@@ -42,15 +39,10 @@ export class ThemeModel extends Reactive {
                 hideFromMobile: hasDataOption(theme, "hide-from-mobile"),
                 html: markup(theme.innerHTML.trim()),
                 imgPath: theme.dataset.img || "",
-                // TODO EGGMAIL: maybe clean this? Currently the style is split in 2 places:
-                // a data-layout-style for the o_layout element, and one id="design-element" for
-                // the other elements, I don't see the point in having style at 2 different places
                 layoutStyles: theme.dataset.layoutStyles || "",
                 name: theme.dataset.name,
                 nowrap: hasDataOption(theme, "nowrap"),
                 title: theme.getAttribute("title") || "",
-                // TODO EGGMAIL: are there other themes without the builder?
-                withBuilder: theme.dataset.name !== "basic",
             };
             if (hasDataOption(theme, "images-info")) {
                 const imagesInfo = Object.assign(
@@ -70,9 +62,7 @@ export class ThemeModel extends Reactive {
                 themeOptions.getImageInfo = (filename) => imagesInfo[filename] || imagesInfo.all;
             }
             // Wrap the Theme `html` with a technical layout.
-            themeOptions.html = markup(
-                renderToString("mass_mailing.ThemeLayout", themeOptions)
-            );
+            themeOptions.html = markup(renderToString("mass_mailing.ThemeLayout", themeOptions));
             this.loadedThemes.set(themeOptions.name, themeOptions);
         }
         this.loadedAssets.add(asset);
@@ -88,21 +78,17 @@ export class ThemeModel extends Reactive {
     }
 
     getThemeName(html) {
-        const layout = this.computeLayout(html);
+        if (!html) {
+            return;
+        }
+        const fragment = parseHTML(document, html);
+        const layout = fragment.querySelector(".o_layout");
         if (!layout) {
             return;
         }
         const themeClass = [...layout.classList].find(getNameFromClass);
         const themeName = getNameFromClass(themeClass);
         return themeName;
-    }
-
-    computeLayout(html) {
-        if (!html) {
-            return;
-        }
-        const fragment = parseHTML(document, html);
-        return fragment.querySelector(".o_layout");
     }
 
     getThemeOptions(html) {

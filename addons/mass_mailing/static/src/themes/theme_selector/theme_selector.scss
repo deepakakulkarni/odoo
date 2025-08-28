@@ -9,13 +9,12 @@
     display: block;
     font-size: 1rem;
     overflow: auto;
-    background-color: $o-we-sidebar-bg;
     margin: 0;
     // TODO EGGMAIL identify why -5px
     margin-bottom: calc(var(--formView-sheet-padding-y) * -1 - 5px);
 
     h5 {
-        font-size: 1.1rem!important;
+        font-size: 1rem !important;
     }
 
     .dropdown-item {
@@ -36,7 +35,7 @@
         }
 
         &:hover {
-            background-color: $o-we-sidebar-bg;
+            background-color: $gray-300;
 
             .o_thumb {
                 border: 1px solid black;
@@ -44,12 +43,12 @@
         }
 
         &:focus {
-            background-color: $o-we-sidebar-bg;
+            background-color: $gray-300;
         }
 
         &.selected .o_thumb {
             border: 2px solid $o-brand-odoo;
-            background-color: $o-we-sidebar-bg;
+            background-color: $gray-300;
         }
     }
 
@@ -70,7 +69,6 @@
             padding-top: 107%;
             border: 1px solid #4e525b;
             border-top: 1px solid $o-we-border-color;
-            box-shadow: 0 5px 10px rgba(black, 0.8);
             will-change: transform;
             backface-visibility: hidden;
             transition: all 0.3s ease 0s;
@@ -90,11 +88,7 @@
         }
 
         &:hover {
-            background-color: #212629;
-
-            .o_thumb {
-                box-shadow: 0 5px 30px 1px rgba(black, 0.6);
-            }
+            background-color: $gray-300;
         }
 
         &.o_mass_mailing_themes_upgrade .o_thumb {
@@ -123,6 +117,7 @@
     }
 
     .o_mail_template_preview {
+        cursor: pointer;
         padding: 10px 1.5rem;
         width: 20%;
         div i.o_mail_template_remove_favorite {

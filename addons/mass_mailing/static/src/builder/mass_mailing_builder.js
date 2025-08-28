@@ -18,10 +18,8 @@ export class MassMailingBuilder extends Component {
         const builderProps = Object.assign({}, this.props.builderProps);
         const massMailingPlugins = new Set([
             ...registry.category("builder-plugins").getAll(),
-            // TODO EGGMAIL: use this registry for mass_mailing exclusive plugins
             ...registry.category("mass_mailing-plugins").getAll(),
         ]);
-        // TODO EGGMAIL: copied from website, check if something needs to be changed here
         const pluginsToRemove = [
             "BuilderFontPlugin", // Makes call to Google API (can't be used for emails)
             "SavePlugin",

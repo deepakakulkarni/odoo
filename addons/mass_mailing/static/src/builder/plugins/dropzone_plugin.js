@@ -53,6 +53,8 @@ class DropzonePlugin extends Plugin {
                 dropNear: ".row:not(.s_col_no_resize) > div",
             },
         ],
+        // Prevent dropping as phrasingContent siblings (reduces the amount of drop zones for
+        // HR block).
         filter_for_sibling_dropzone_predicates: (el) => isPhrasingContent(el),
     };
 

@@ -9,6 +9,9 @@
         overflow: hidden !important;
         transform: none !important;
         z-index: ($zindex-fixed + $zindex-modal-backdrop) / 2;
+        &:has(.o_is_mobile) {
+            background-color: #F7F8FA;
+        }
         .o_is_mobile {
             margin: auto;
         }

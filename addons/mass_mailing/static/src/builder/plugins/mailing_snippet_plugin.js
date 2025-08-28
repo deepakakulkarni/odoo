@@ -4,8 +4,8 @@ import { registry } from "@web/core/registry";
 import { withSequence } from "@html_editor/utils/resource";
 import { LayoutColumnOption } from "@html_builder/plugins/layout_column_option";
 
-class GenericBlockOptionPlugin extends Plugin {
-    static id = "GenericBlockOption";
+class MailingSnippetPlugin extends Plugin {
+    static id = "MailingSnippetPlugin";
     resources = {
         mark_color_level_selector_params: [{ selector: ".o_mail_snippet_general" }],
         builder_options: [
@@ -22,8 +22,5 @@ class GenericBlockOptionPlugin extends Plugin {
         ],
     };
 }
-// TODO: as in master, the position of a background image does not work
-// correctly.
-registry
-    .category("mass_mailing-plugins")
-    .add(GenericBlockOptionPlugin.id, GenericBlockOptionPlugin);
+
+registry.category("mass_mailing-plugins").add(MailingSnippetPlugin.id, MailingSnippetPlugin);

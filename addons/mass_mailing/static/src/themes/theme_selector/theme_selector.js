@@ -1,9 +1,6 @@
 import { Component, markup, onWillStart, useState } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 
-/**
- * TODO EGGMAIL: maybe remove the t-key and config to use normal props/willupdateprops
- */
 export class ThemeSelector extends Component {
     static template = "mass_mailing.ThemeSelector";
     static props = {

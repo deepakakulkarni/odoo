@@ -8,7 +8,7 @@ import { useTransition } from "@web/core/transition";
 import { effect } from "@web/core/utils/reactive";
 import { htmlField, HtmlField } from "@html_editor/fields/html_field";
 import { normalizeHTML, parseHTML } from "@html_editor/utils/html";
-import { Deferred, Race } from "@web/core/utils/concurrency";
+import { Deferred, KeepLast } from "@web/core/utils/concurrency";
 import { MAIN_PLUGINS as MAIN_EDITOR_PLUGINS } from "@html_editor/plugin_sets";
 import { DynamicPlaceholderPlugin } from "@html_editor/others/dynamic_placeholder_plugin";
 import { getCSSRules, toInline } from "@mail/views/web/fields/html_mail_field/convert_inline";
@@ -29,18 +29,15 @@ export class MassMailingHtmlField extends HtmlField {
 
     setup() {
         super.setup();
-        this.alwaysComputeInlineEditorContent = false;
         this.themeService = useService("mass_mailing.themes");
         this.ui = useService("ui");
         Object.assign(this.state, {
             showThemeSelector: this.props.record.isNew,
             activeTheme: undefined,
-            themeOptions: {
-                withBuilder: true,
-            },
         });
 
-        this.iframeLoadingRace = new Race();
+        this.keepLastIframe = new KeepLast();
+        this.resetIframe();
         this.iframeRef = useChildRef();
         this.codeViewButtonRef = useRef("codeViewButtonRef");
 
@@ -55,8 +52,6 @@ export class MassMailingHtmlField extends HtmlField {
         });
 
         // Force a full reload for MassMailingIframe on readonly change
-        // TODO EGGMAIL probably need a full reload when switching from normal
-        // editor to builder? maybe it never happens
         onWillUpdateProps((nextProps) => {
             if (
                 this.props.readonly !== nextProps.readonly &&
@@ -64,8 +59,15 @@ export class MassMailingHtmlField extends HtmlField {
             ) {
                 this.state.key++;
             }
+            if (nextProps.readonly) {
+                toRaw(this.state).showThemeSelector = false;
+            }
             if (nextProps.record.isNew) {
-                this.state.activeTheme = undefined;
+                Object.assign(toRaw(this.state), {
+                    activeTheme: undefined,
+                    showThemeSelector: true,
+                    showCodeView: true,
+                });
             }
         });
 
@@ -92,10 +94,10 @@ export class MassMailingHtmlField extends HtmlField {
                 }
                 const activeTheme = state.activeTheme;
                 const showThemeSelector = state.showThemeSelector;
-                if (!activeTheme && !showThemeSelector) {
+                if (!activeTheme && !showThemeSelector && !this.props.readonly) {
                     // Always show the theme selector when the theme is unknown
                     state.showThemeSelector = true;
-                } else if (activeTheme && showThemeSelector) {
+                } else if ((activeTheme && showThemeSelector) || this.props.readonly) {
                     state.showThemeSelector = false;
                 }
                 if (showThemeSelector && toRaw(state.showCodeView)) {
@@ -118,17 +120,13 @@ export class MassMailingHtmlField extends HtmlField {
         );
     }
 
-    get isIframeReadonly() {
-        return this.props.readonly;
-    }
-
     get withBuilder() {
         return this.state.activeTheme !== "basic";
     }
 
     resetIframe() {
         this.iframeLoaded = new Deferred();
-        this.iframeLoadingRace.add(this.iframeLoaded);
+        this.lastIframeLoaded = this.keepLastIframe.add(this.iframeLoaded);
     }
 
     updateActiveTheme() {
@@ -139,7 +137,17 @@ export class MassMailingHtmlField extends HtmlField {
     }
 
     getMassMailingIframeProps() {
-        const props = {};
+        const props = {
+            config: this.getConfig(),
+            iframeRef: this.iframeRef,
+            onBlur: this.onBlur.bind(this),
+            onEditorLoad: this.onEditorLoad.bind(this),
+            onIframeLoad: this.onIframeLoad.bind(this),
+            readonly: this.props.readonly,
+            showThemeSelector: this.state.showThemeSelector,
+            showCodeView: this.state.showCodeView,
+            withBuilder: this.withBuilder,
+        };
         if (this.env.debug) {
             Object.assign(props, {
                 toggleCodeView: () => this.toggleCodeView(),
@@ -167,7 +175,7 @@ export class MassMailingHtmlField extends HtmlField {
      * @override
      */
     getConfig() {
-        if (this.isIframeReadonly) {
+        if (this.props.readonly) {
             return this.getReadonlyConfig();
         } else if (this.withBuilder) {
             return this.getBuilderConfig();
@@ -191,15 +199,11 @@ export class MassMailingHtmlField extends HtmlField {
             ...config,
             allowMediaDialogVideo: false, // videos aren't allowed in mails
             withBuilder: true,
-            // TODO EGGMAIL?: allow the builder to show the theme selection again
-            // Applying a new Theme from the builder should CREATE AN EDITOR STEP
-            // that can be UNDONE.
             toggleThemeSelector: (show) => this.toggleThemeSelector(show),
         };
     }
 
     getSimpleEditorConfig() {
-        // TODO EGGMAIL: special config for no-builder mode
         return {
             ...super.getConfig(),
             Plugins: [...MAIN_EDITOR_PLUGINS, DynamicPlaceholderPlugin],
@@ -210,9 +214,8 @@ export class MassMailingHtmlField extends HtmlField {
     getThemeSelectorConfig() {
         return {
             setThemeOptions: async (themeOptions) => {
-                this.state.activeTheme = themeOptions.name;
                 await this.updateValue(themeOptions.html);
-                this.state.showThemeSelector = false;
+                this.state.activeTheme = themeOptions.name;
             },
             filterTemplates: this.props.filterTemplates,
             mailingModelId: this.props.record.data.mailing_model_id.id,
@@ -245,6 +248,23 @@ export class MassMailingHtmlField extends HtmlField {
     }
 
     /**
+     * Ensure that the inlineField has its first value set (in case the
+     * body_arch was set manually without using this widget).
+     */
+    async _commitChanges({ urgent }) {
+        if (
+            this.editor &&
+            !this.editor.isDestroyed &&
+            this.props.record.data[this.props.inlineField].toString() === ""
+        ) {
+            this.isDirty = true;
+            const editorHTML = (await this.getEditorContent()).innerHTML;
+            return await this.updateValue(editorHTML);
+        }
+        return super._commitChanges({ urgent });
+    }
+
+    /**
      * Complete rewrite of `updateValue` to ensure that both the field and the
      * inlineField are saved at the same time. Depends on the iframe to compute
      * the style of the inlineField.
@@ -254,7 +274,7 @@ export class MassMailingHtmlField extends HtmlField {
      * @override
      */
     async updateValue(value) {
-        await this.iframeLoadingRace.getCurrentProm();
+        await this.lastIframeLoaded;
         this.lastValue = normalizeHTML(value, this.clearElementToCompare.bind(this));
         this.isDirty = false;
         const shouldRestoreDisplayNone = this.iframeRef.el.classList.contains("d-none");
@@ -282,7 +302,6 @@ export class MassMailingHtmlField extends HtmlField {
 export const massMailingHtmlField = {
     ...htmlField,
     component: MassMailingHtmlField,
-    // TODO EGGMAIL decide which options we want in extractProps?
     extractProps({ attrs, options }) {
         const props = htmlField.extractProps(...arguments);
         Object.assign(props, {

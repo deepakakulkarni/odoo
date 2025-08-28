@@ -14,9 +14,6 @@ export const OPTION_POSITIONS = {
     SEPARATORS: 70,
 };
 
-// TODO EGGMAIL: ensure that there is a .o_layout and a .o_mail_wrapper element
-// in the DOM, always. Reset from known theme if needed, wrap current content
-// in theme_wrapper? Investigate.
 class DesignTabPlugin extends Plugin {
     static id = "mass_mailing.DesignTab";
     static dependencies = ["builderActions"];

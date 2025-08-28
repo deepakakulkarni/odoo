@@ -1,6 +1,6 @@
 <templates>
     <t t-name="mass_mailing.MassMailingIframe">
-        <div class="o_mass_mailing_iframe_wrapper bg-200"
+        <div class="o_mass_mailing_iframe_wrapper"
             t-att-class="{'o_mass_mailing_fullscreen': state.showFullscreen}"
             t-attf-class="#{props.extraClass}">
             <div class="d-flex w-100 h-100">

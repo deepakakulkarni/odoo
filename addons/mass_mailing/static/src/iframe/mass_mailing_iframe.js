@@ -1,4 +1,3 @@
-import { parseHTML } from "@html_editor/utils/html";
 import {
     Component,
     onMounted,
@@ -14,7 +13,7 @@ import { LazyComponent, loadBundle } from "@web/core/assets";
 import { Deferred } from "@web/core/utils/concurrency";
 import { uniqueId } from "@web/core/utils/functions";
 import { useChildRef, useForwardRefToParent, useService } from "@web/core/utils/hooks";
-import { renderToString } from "@web/core/utils/render";
+import { renderToFragment } from "@web/core/utils/render";
 import { LocalOverlayContainer } from "@html_editor/local_overlay_container";
 import { Editor } from "@html_editor/editor";
 import { useThrottleForAnimation } from "@web/core/utils/timing";
@@ -47,12 +46,6 @@ export class MassMailingIframe extends Component {
     };
 
     setup() {
-        /**
-         * TODO EGGMAIL:
-         * handle readonly, builder, no-builder modes
-         * => nobuilder must create its own EDITOR
-         * => readonly does nothing?
-         */
         this.hotkeyService = useService("hotkey");
         this.dialog = useService("dialog");
         this.overlayRef = useChildRef();
@@ -90,6 +83,8 @@ export class MassMailingIframe extends Component {
                     this.iframeRef.el.contentDocument.body.classList[
                         this.state.showFullscreen ? "add" : "remove"
                     ]("o_mass_mailing_iframe_fullscreen");
+                    this.throttledResize();
+                    this.editor?.shared.builderOverlay?.refreshOverlays();
                 });
             },
             () => [this.state.showFullscreen]
@@ -103,6 +98,8 @@ export class MassMailingIframe extends Component {
                     this.iframeRef.el.contentDocument.body.classList[
                         this.state.isMobile ? "add" : "remove"
                     ]("o_mass_mailing_iframe_mobile");
+                    this.throttledResize();
+                    this.editor?.shared.builderOverlay?.refreshOverlays();
                 });
             },
             () => [this.state.isMobile]
@@ -146,7 +143,6 @@ export class MassMailingIframe extends Component {
                 sidebar.style.top = "0";
                 sidebar.style.height = "100%";
             } else if (this.env.inDialog) {
-                // TODO EGGMAIL: test this for marketing automation
                 const scrollableY = closestScrollableY(sidebar);
                 if (scrollableY) {
                     const rect = scrollableY.getBoundingClientRect();
@@ -197,8 +193,7 @@ export class MassMailingIframe extends Component {
     }
 
     async setupIframe() {
-        // TODO EGGMAIL: issue: the component is mounted twice, why?
-        await this.loadAssetsEditBundle();
+        await this.loadIframeAssets();
         if (status(this) === "destroyed") {
             return;
         }
@@ -237,21 +232,12 @@ export class MassMailingIframe extends Component {
         );
     }
 
-    async loadAssetsEditBundle() {
+    async loadIframeAssets() {
         await Promise.all([
-            // TODO EGGMAIL: properly investigate the required style and JS (need bootstrap js? other js?)
             loadBundle("mass_mailing.assets_iframe_style", {
                 targetDoc: this.iframeRef.el.contentDocument,
                 css: true,
                 js: false,
-            }),
-            // TODO EGGMAIL: handle dark mode assets
-            // TODO EGGMAIL: to remove following 2 assets if interactions are not needed
-            loadBundle("mass_mailing.assets_iframe_core", {
-                targetDoc: this.iframeRef.el.contentDocument,
-            }),
-            loadBundle("mass_mailing.assets_iframe_edit", {
-                targetDoc: this.iframeRef.el.contentDocument,
             }),
         ]);
     }
@@ -262,44 +248,30 @@ export class MassMailingIframe extends Component {
         }
     }
 
-    /**
-     * Render a template in the realm of the iframe document, to avoid OWL
-     * component validation errors (an Element created from the parent document
-     * of an iframe is not an instance of the Element class from the iframe
-     * document).
-     *
-     * @param {String} template
-     * @returns {DocumentFragment}
-     */
-    renderToIframeRealmFragment(template) {
-        return parseHTML(this.iframeRef.el.contentDocument, renderToString(template, this));
-    }
-
     renderHeadContent() {
-        return this.renderToIframeRealmFragment("mass_mailing.IframeHead");
+        return renderToFragment("mass_mailing.IframeHead", this);
     }
 
     renderBodyContent() {
-        return this.renderToIframeRealmFragment("mass_mailing.IframeBody");
+        return renderToFragment("mass_mailing.IframeBody", this);
     }
 
     getBuilderProps() {
         return {
             overlayRef: this.overlayRef,
             iframeLoaded: this.iframeLoaded,
-            // TODO EGGMAIL: investigate if the "savePlugin" feature should be plugged to the form view save or should be disabled completely
             snippetsName: "mass_mailing.email_designer_snippets",
             config: this.props.config,
-            // codeView => make it an available option in the builder (optional), only in debug?
-            // Plugins => provide plugins selection, properly filter excluded Plugins
             isMobile: this.state.isMobile,
             toggleMobile: () => {
                 this.iframeRef.el.contentDocument.body.scrollTop = 0;
                 this.state.isMobile = !this.state.isMobile;
-                this.throttledResize();
             },
             editableSelector: IFRAME_VALUE_SELECTOR,
-            onEditorLoad: this.props.onEditorLoad,
+            onEditorLoad: (editor) => {
+                this.editor = editor;
+                this.props.onEditorLoad(editor);
+            },
             getThemeTab: () =>
                 odoo.loader.modules.get("@mass_mailing/builder/tabs/design_tab").DesignTab,
             themeTabDisplayName: _t("Design"),

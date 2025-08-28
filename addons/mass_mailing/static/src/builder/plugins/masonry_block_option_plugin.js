@@ -12,12 +12,12 @@ class MasonryBlockTemplateOptionPlugin extends Plugin {
                 groups: ["base.group_user"],
                 OptionComponent: MasonryBlockTemplateOption,
                 selector: ".s_masonry_block",
-            }
+            },
         ],
         builder_actions: {
             ChangeMasonryTemplate,
-        }
-    }
+        },
+    };
 }
 
 class MasonryBlockTemplateOption extends BaseOptionComponent {
@@ -26,7 +26,7 @@ class MasonryBlockTemplateOption extends BaseOptionComponent {
 
 class ChangeMasonryTemplate extends BuilderAction {
     static id = "changeMasonryTemplate";
-    apply({ editingElement, value}) {
+    apply({ editingElement, value }) {
         editingElement.dataset.templateName = value;
         const templateName = `mass_mailing.s_masonry_block_${value}`;
         const newTemplate = renderToElement(templateName);

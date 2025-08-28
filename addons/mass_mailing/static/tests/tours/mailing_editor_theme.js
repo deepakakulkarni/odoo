@@ -40,7 +40,7 @@ registry.category("web_tour.tours").add('mailing_editor_theme', {
             run: "click",
         },
         {
-            trigger: ":html:not(:has(.o_mailing_template_preview_wrapper))",
+            trigger: "html:not(:has(.o_mailing_template_preview_wrapper))",
         },
         {
             content: "Make sure the snippets menu is hidden",
