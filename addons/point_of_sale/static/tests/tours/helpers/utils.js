@@ -2,20 +2,23 @@
 
 import { simulateBarCode } from "@barcodes/../tests/helpers"
 
-export function inLeftSide(steps) {
-    return [
+export function inLeftSide(steps, switchBack = true) {
+    const result = [
         {
             content: "click review button",
             trigger: ".btn-switchpane.review-button",
             mobile: true,
         },
         ...[steps].flat(),
-        {
+    ];
+    if (switchBack) {
+        result.push({
             content: "go back to the products",
             trigger: ".pos-rightheader .floor-button",
             mobile: true,
-        },
-    ];
+        });
+    }
+    return result;
 }
 
 export function negate(selector) {

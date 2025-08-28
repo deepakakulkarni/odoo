@@ -376,8 +376,18 @@ export class ProductScreen extends ControlButtonsMixin(Component) {
         const selectedLine = order.get_selected_orderline();
         const decreaseQuantity = selectedLine.get_quantity() - newQuantity;
         selectedLine.set_quantity(newQuantity);
+        if (selectedLine.comboLines.length > 0) {
+            for (const line of selectedLine.comboLines) {
+                line.set_quantity(newQuantity);
+            }
+        }
         if (newQuantity == 0) {
             order._unlinkOrderline(selectedLine);
+            if (selectedLine.comboLines.length > 0) {
+                for (const line of selectedLine.comboLines) {
+                    order._unlinkOrderline(line);
+                }
+            }
         }
         return decreaseQuantity;
     }
