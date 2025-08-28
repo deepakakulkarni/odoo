@@ -200,6 +200,7 @@ export class MassMailingHtmlField extends HtmlField {
             allowMediaDialogVideo: false, // videos aren't allowed in mails
             withBuilder: true,
             toggleThemeSelector: (show) => this.toggleThemeSelector(show),
+            mobileBreakpoint: "md",
         };
     }
 
