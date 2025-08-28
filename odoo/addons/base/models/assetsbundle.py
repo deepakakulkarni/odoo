@@ -17,7 +17,7 @@ from odoo import release
 from odoo.api import SUPERUSER_ID
 from odoo.http import request
 from odoo.tools import OrderedSet, misc, profiler
-from odoo.tools.constants import SCRIPT_EXTENSIONS, STYLE_EXTENSIONS
+from odoo.tools.constants import SCRIPT_EXTENSIONS, STYLE_EXTENSIONS, BINARY_EXTENSIONS
 from odoo.tools.json import scriptsafe as json
 from odoo.tools.misc import file_open, file_path
 
@@ -45,18 +45,20 @@ class AssetsBundle(object):
 
     TRACKED_BUNDLES = ['web.assets_web']
 
-    def __init__(self, name, files, external_assets=(), env=None, css=True, js=True, debug_assets=False, rtl=False, assets_params=None, autoprefix=False):
+    def __init__(self, name, files, external_assets=(), env=None, css=True, js=True, binary=False, debug_assets=False, rtl=False, assets_params=None, autoprefix=False):
         """
         :param name: bundle name
         :param files: files to be added to the bundle
         :param css: if css is True, the stylesheets files are added to the bundle
         :param js: if js is True, the javascript files are added to the bundle
+        :param binary: if binary is True, the bundle IS the first file of the bundle
         """
         self.name = name
         self.env = request.env if env is None else env
         self.javascripts = []
         self.templates = []
         self.stylesheets = []
+        self.binary = None
         self.css_errors = []
         self.files = files
         self.rtl = rtl
@@ -64,6 +66,7 @@ class AssetsBundle(object):
         self.autoprefix = autoprefix
         self.has_css = css
         self.has_js = js
+        self.has_binary = binary
         self._checksum_cache = {}
         self.is_debug_assets = debug_assets
         self.external_assets = [
@@ -82,10 +85,17 @@ class AssetsBundle(object):
                 'last_modified': None if self.is_debug_assets else f.get('last_modified'),
             }
             if css:
+                css_urls_param = f['params'].get('css_urls', {})
+                css_urls = {}
+                for bundle, urls in css_urls_param.items():
+                    links = self.env['ir.qweb']._get_asset_links(bundle, binary=True)
+                    css_urls.setdefault(links[0], urls)
                 css_params = {
                     'rtl': self.rtl,
                     'autoprefix': self.autoprefix,
+                    'css_urls': css_urls,
                 }
+
                 if extension == 'sass':
                     self.stylesheets.append(SassStylesheetAsset(self, **params, **css_params))
                 elif extension == 'scss':
@@ -99,12 +109,24 @@ class AssetsBundle(object):
                     self.javascripts.append(JavascriptAsset(self, **params))
                 elif extension == 'xml':
                     self.templates.append(XMLAsset(self, **params))
+            if binary:
+                if f == files[0]:
+                    self.binary = BinaryAsset(self, **params)
+                else:
+                    _logger.warning("Binary asset bundles can only accept a single file")
+        if self.has_binary and not self.files:
+            _logger.warning("Binary asset bundles require a single file")
 
     def get_links(self):
         """
         :returns a list of tuple. a tuple can be (url, None) or (None, inlineContent)
         """
         response = []
+
+        if self.has_binary:
+            ext = self.binary.extension
+            response.append(self.get_link(ext))
+            return response
 
         if self.has_css and self.stylesheets:
             response.append(self.get_link('css'))
@@ -132,6 +154,8 @@ class AssetsBundle(object):
                 assets = self.stylesheets
             elif asset_type == 'js':
                 assets = self.javascripts + self.templates
+            elif self.has_binary:
+                assets = [self.binary]
             else:
                 raise ValueError(f'Asset type {asset_type} not known')
 
@@ -264,7 +288,7 @@ class AssetsBundle(object):
 
         :return the ir.attachment records for a given bundle.
         """
-        assert extension in ('js', 'min.js', 'js.map', 'css', 'min.css', 'css.map', 'xml', 'min.xml')
+        assert self.has_binary or extension in ('js', 'min.js', 'js.map', 'css', 'min.css', 'css.map', 'xml', 'min.xml')
         ira = self.env['ir.attachment']
 
         # Set user direction in name to store two bundles
@@ -290,7 +314,7 @@ class AssetsBundle(object):
             'res_id': False,
             'type': 'binary',
             'public': True,
-            'raw': content.encode('utf8'),
+            'raw': content if self.has_binary else content.encode('utf8'),
             'url': url,
         }
         attachment = ira.with_user(SUPERUSER_ID).create(values)
@@ -707,6 +731,15 @@ css_error_message {
         error = f"{error}This error occurred while compiling the bundle {self.name!r} containing:"
         return error
 
+    def bin(self):
+        base_ext = self.binary.extension
+        is_minified = not self.is_debug_assets
+        extension = f'min.{base_ext}' if is_minified else base_ext
+        attachments = self.get_attachments(extension)
+        if attachments:
+            return attachments
+        return self.save_attachment(extension, self.binary._fetch_content())
+
 
 class WebAsset(object):
     _content = None
@@ -714,7 +747,7 @@ class WebAsset(object):
     _ir_attach = None
     _id = None
 
-    def __init__(self, bundle, inline=None, url=None, filename=None, last_modified=None):
+    def __init__(self, bundle, inline=None, url=None, filename=None, last_modified=None, params={}):
         self.bundle = bundle
         self.inline = inline
         self._filename = filename
@@ -917,9 +950,10 @@ class StylesheetAsset(WebAsset):
     rx_sourceMap = re.compile(r'(/\*# sourceMappingURL=.*)', re.U)
     rx_charset = re.compile(r'(@charset "[^"]+";)', re.U)
 
-    def __init__(self, *args, rtl=False, autoprefix=False, **kw):
+    def __init__(self, *args, rtl=False, autoprefix=False, css_urls=False, **kw):
         self.rtl = rtl
         self.autoprefix = autoprefix
+        self.css_urls = css_urls
         super().__init__(*args, **kw)
 
     @property
@@ -935,6 +969,9 @@ class StylesheetAsset(WebAsset):
     def _fetch_content(self):
         try:
             content = super()._fetch_content()
+            for target, srcs in self.css_urls.items():
+                for src in srcs:
+                    content = content.replace(src, target)
             web_dir = os.path.dirname(self.url)
 
             if self.rx_import:
@@ -1085,3 +1122,29 @@ class LessStylesheetAsset(PreprocessedCSS):
         except IOError:
             lessc = 'lessc'
         return [lessc, '-', '--no-js', '--no-color']
+
+
+class BinaryAsset(WebAsset):
+    def __init__(self, *args, **kw):
+        super().__init__(*args, **kw)
+        self.extension = self._filename.split('.')[-1]
+
+    def _fetch_content(self):
+        try:
+            self.stat()
+            if self._filename:
+                with closing(file_open(self._filename, 'rb', filter_ext=BINARY_EXTENSIONS)) as fp:
+                    return fp.read()
+            else:
+                return self._ir_attach.raw
+        except OSError:
+            raise AssetNotFound('File %s does not exist.' % self.name)
+        except Exception:  # noqa: BLE001
+            raise AssetError('Could not get content for %s.' % self.name)
+
+    @property
+    def bundle_version(self):
+        return self.bundle.get_version('binary')
+
+    def with_header(self, content=None):
+        return content

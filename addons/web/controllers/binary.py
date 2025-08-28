@@ -126,10 +126,12 @@ class Binary(http.Controller):
                     bundle_name, rtl, asset_type, autoprefix = rw_env['ir.asset']._parse_bundle_name(filename, debug_assets)
                     css = asset_type == 'css'
                     js = asset_type == 'js'
+                    binary = asset_type == 'binary'
                     bundle = rw_env['ir.qweb']._get_asset_bundle(
                         bundle_name,
                         css=css,
                         js=js,
+                        binary=binary,
                         debug_assets=debug_assets,
                         rtl=rtl,
                         autoprefix=autoprefix,
@@ -142,6 +144,8 @@ class Binary(http.Controller):
                         attachment = env['ir.attachment'].sudo().browse(bundle.css().id)
                     elif js and bundle.javascripts:
                         attachment = env['ir.attachment'].sudo().browse(bundle.js().id)
+                    elif binary and bundle.binary:
+                        attachment = env['ir.attachment'].sudo().browse(bundle.bin().id)
                 except ValueError as e:
                     _logger.warning("Parsing asset bundle %s has failed: %s", filename, e)
                     raise request.not_found() from e

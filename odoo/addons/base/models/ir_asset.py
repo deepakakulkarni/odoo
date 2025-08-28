@@ -7,7 +7,8 @@ from werkzeug import urls
 from odoo import api, fields, models, tools
 from odoo.modules import Manifest
 from odoo.tools import misc
-from odoo.tools.constants import ASSET_EXTENSIONS, EXTERNAL_ASSET
+from odoo.tools.constants import ASSET_EXTENSIONS, EXTERNAL_ASSET, BINARY_EXTENSIONS
+from odoo.tools.json import scriptsafe as json_safe
 
 _logger = getLogger(__name__)
 
@@ -21,6 +22,7 @@ BEFORE_DIRECTIVE = 'before'
 REMOVE_DIRECTIVE = 'remove'
 REPLACE_DIRECTIVE = 'replace'
 INCLUDE_DIRECTIVE = 'include'
+PARAMS_DIRECTIVE = 'params'
 # Those are the directives used with a 'target' argument/field.
 DIRECTIVES_WITH_TARGET = [AFTER_DIRECTIVE, BEFORE_DIRECTIVE, REPLACE_DIRECTIVE]
 
@@ -85,7 +87,8 @@ class IrAsset(models.Model):
         (BEFORE_DIRECTIVE, 'Before'),
         (REMOVE_DIRECTIVE, 'Remove'),
         (REPLACE_DIRECTIVE, 'Replace'),
-        (INCLUDE_DIRECTIVE, 'Include')], default=APPEND_DIRECTIVE)
+        (INCLUDE_DIRECTIVE, 'Include'),
+        (PARAMS_DIRECTIVE, 'Parameters')], default=APPEND_DIRECTIVE)
     path = fields.Char(string='Path (or glob pattern)', required=True)
     target = fields.Char(string='Target')
     active = fields.Boolean(string='active', default=True)
@@ -103,9 +106,12 @@ class IrAsset(models.Model):
 
     def _parse_bundle_name(self, bundle_name, debug_assets):
         bundle_name, asset_type = bundle_name.rsplit('.', 1)
+        if asset_type in BINARY_EXTENSIONS:
+            asset_type = 'binary'
+            bundle_name = bundle_name.rsplit('.', 1)[0]
         rtl = False
         autoprefix = False
-        if not debug_assets:
+        if not debug_assets and asset_type != 'binary':
             bundle_name, min_ = bundle_name.rsplit('.', 1)
             if min_ != 'min':
                 raise ValueError("'min' expected in extension in non debug mode")
@@ -116,9 +122,9 @@ class IrAsset(models.Model):
             if bundle_name.endswith('.rtl'):
                 bundle_name = bundle_name[:-4]
                 rtl = True
-        elif asset_type != 'js':
-            raise ValueError('Only js and css assets bundle are supported for now')
-        if len(bundle_name.split('.')) != 2:
+        elif asset_type not in ['js', 'binary']:
+            raise ValueError('Only js, css and binary assets bundle are supported for now')
+        if len(bundle_name.split('.')) != 2 and asset_type != 'binary':
             raise ValueError(f'{bundle_name} is not a valid bundle name, should have two parts')
         return bundle_name, rtl, asset_type, autoprefix
 
@@ -207,6 +213,11 @@ class IrAsset(models.Model):
         :param target: string or None or False
         :param path_def: string
         """
+        if directive == PARAMS_DIRECTIVE:
+            # Parse JSON and put on previous path
+            params = json_safe.loads(path_def)
+            asset_paths.set_params(params)
+            return
         if directive == INCLUDE_DIRECTIVE:
             # recursively call this function for each INCLUDE_DIRECTIVE directive.
             self._fill_asset_paths(path_def, asset_paths, seen + [bundle], addons, installed, **assets_params)
@@ -385,10 +396,11 @@ class IrAsset(models.Model):
 
 
 class AssetPaths:
-    """ A list of asset paths (path, addon, bundle) with efficient operations. """
+    """ A list of asset paths (path, addon, bundle, last_modified, params) with efficient operations. """
     def __init__(self):
         self.list = []
         self.memo = set()
+        self.last_added = None
 
     def index(self, path, bundle):
         """Returns the index of the given path in the current assets list."""
@@ -402,7 +414,8 @@ class AssetPaths:
         """Appends the given paths to the current list."""
         for path, full_path, last_modified in paths:
             if path not in self.memo:
-                self.list.append((path, full_path, bundle, last_modified))
+                self.last_added = (path, full_path, bundle, last_modified, {})
+                self.list.append(self.last_added)
                 self.memo.add(path)
 
     def insert(self, paths, bundle, index):
@@ -410,7 +423,8 @@ class AssetPaths:
         to_insert = []
         for path, full_path, last_modified in paths:
             if path not in self.memo:
-                to_insert.append((path, full_path, bundle, last_modified))
+                self.last_added = (path, full_path, bundle, last_modified, {})
+                to_insert.append(self.last_added)
                 self.memo.add(path)
         self.list[index:index] = to_insert
 
@@ -424,6 +438,9 @@ class AssetPaths:
 
         if paths_to_remove:
             self._raise_not_found([path for path, _full_path, _last_modified in paths_to_remove], bundle)
+
+    def set_params(self, params):
+        self.last_added[4].update(params)
 
     def _raise_not_found(self, path, bundle):
         raise ValueError("File(s) %s not found in bundle %s" % (path, bundle))
