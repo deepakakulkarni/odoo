@@ -15,6 +15,11 @@ class CountdownOptionPlugin extends Plugin {
                 selector: ".s_countdown",
                 cleanForSave,
             }),
+            withSequence(SNIPPET_SPECIFIC_END, {
+                template: "website.CountdownInlineOptionStyle",
+                selector: ".s_countdown",
+                applyTo: ".s_countdown_canvas_wrapper",
+            }),
         ],
         so_content_addition_selector: [".s_countdown"],
         builder_actions: {
@@ -24,6 +29,7 @@ class CountdownOptionPlugin extends Plugin {
             SetEndActionAction,
             PreviewEndMessageAction,
             SetLayoutAction,
+            SelectCountdownInlineTemplateAction,
         },
         on_cloned_handlers: ({ cloneEl }) => {
             const countdownEls = getElementsWithOption(cloneEl, ".s_countdown");
@@ -166,4 +172,14 @@ export class SetLayoutAction extends BaseCountdownAction {
         return this.isLayoutApplied(context);
     }
 }
+class SelectCountdownInlineTemplateAction extends BuilderAction {
+    static id = "selectCountdownInlineTemplate";
+    apply({ editingElement, value }) {
+        editingElement.dataset.textInlineTemplate = value;
+    }
+    isApplied({ editingElement, value }) {
+        return editingElement.dataset.textInlineTemplate === value;
+    }
+}
+
 registry.category("website-plugins").add(CountdownOptionPlugin.id, CountdownOptionPlugin);
