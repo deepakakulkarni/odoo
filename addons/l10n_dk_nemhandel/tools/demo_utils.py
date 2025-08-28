@@ -2,7 +2,7 @@ import uuid
 
 from decorator import decorator
 
-from odoo import modules, _
+from odoo import _, modules
 from odoo.exceptions import ValidationError
 
 DEMO_PRIVATE_KEY = 'l10n_dk_nemhandel/tools/private_key.pem'
@@ -66,7 +66,7 @@ def _mock_user_creation(func, self, *args, **kwargs):
     func(self, *args, **kwargs)
     self.l10n_dk_nemhandel_proxy_state = 'receiver'
     return self._action_send_notification(
-        *_get_notification_message()
+        *_get_notification_message(),
     )
 
 
@@ -78,7 +78,7 @@ def _mock_receiver_registration(func, self, *args, **kwargs):
     self.edi_user_id = self.edi_user_id.sudo()._register_proxy_user(self.company_id, 'nemhandel', self.edi_mode)
     self.l10n_dk_nemhandel_proxy_state = 'receiver'
     return self.env['nemhandel.registration']._action_send_notification(
-        *_get_notification_message()
+        *_get_notification_message(),
     )
 
 

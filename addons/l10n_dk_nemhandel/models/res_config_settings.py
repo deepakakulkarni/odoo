@@ -1,4 +1,4 @@
-from odoo import api, fields, models, _
+from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 from odoo.addons.l10n_dk_nemhandel.tools.demo_utils import handle_demo
@@ -34,6 +34,7 @@ class ResConfigSettings(models.TransientModel):
     # -------------------------------------------------------------------------
 
     def action_open_nemhandel_form(self):
+        self.ensure_one()
         registration_wizard = self.env['nemhandel.registration'].create({'company_id': self.company_id.id})
         registration_action = registration_wizard._action_open_nemhandel_form(reopen=False)
         return registration_action
@@ -49,15 +50,13 @@ class ResConfigSettings(models.TransientModel):
         if not self.nemhandel_contact_email:
             raise ValidationError(_("Contact email is required"))
 
-        params = {
-            'update_data': {
-                'nemhandel_contact_email': self.nemhandel_contact_email,
-            }
-        }
-
         self.nemhandel_edi_user._call_nemhandel_proxy(
             endpoint='/api/nemhandel/1/update_user',
-            params=params,
+            params={
+                'update_data': {
+                    'nemhandel_contact_email': self.nemhandel_contact_email,
+                },
+            },
         )
         return True
 

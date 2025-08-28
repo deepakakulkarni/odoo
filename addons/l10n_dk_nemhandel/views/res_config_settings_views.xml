@@ -49,7 +49,6 @@
                                         class="btn btn-secondary me-1"/>
                             </div>
 
-
                             <div class="d-flex gap-1 action_buttons" colspan="3">
                                 <!-- Not yet registered on Nemhandel -->
                                 <div invisible="l10n_dk_nemhandel_proxy_state not in ('not_registered', 'in_verification')">

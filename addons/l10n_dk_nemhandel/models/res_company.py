@@ -1,6 +1,6 @@
 from urllib.parse import urljoin
 
-from odoo import api, fields, models, _
+from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 from odoo.addons.account.models.company import PEPPOL_LIST

@@ -305,7 +305,7 @@ class AccountEdiProxyClientUser(models.Model):
                 _logger.error('Error while updating Nemhandel participant status: %s', e)
                 continue
 
-            if proxy_user['nemhandel_state'] in ('not_registered', 'receiver', 'rejected'):
+            if proxy_user['nemhandel_state'] in {'not_registered', 'receiver', 'rejected'}:
                 edi_user.company_id.l10n_dk_nemhandel_proxy_state = proxy_user['nemhandel_state']
 
     def _get_nemhandel_company_details(self):
@@ -377,7 +377,7 @@ class AccountEdiProxyClientUser(models.Model):
                 return None
             return self.browse(user_id).exists()
 
-    def _peppol_reset_webhook(self):
+    def _nemhandel_reset_webhook(self):
         for edi_user in self:
             edi_user._call_nemhandel_proxy(
                 '/api/nemhandel/1/set_webhook',

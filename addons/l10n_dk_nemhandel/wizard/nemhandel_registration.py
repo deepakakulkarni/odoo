@@ -4,7 +4,7 @@ try:
 except ImportError:
     phonenumbers = None
 
-from odoo import api, fields, models, modules, _
+from odoo import _, api, fields, models, modules
 from odoo.exceptions import RedirectWarning, UserError, ValidationError
 
 from odoo.addons.account_edi_proxy_client.models.account_edi_proxy_user import AccountEdiProxyError
@@ -101,12 +101,12 @@ class NemhandelRegistration(models.TransientModel):
                 name=_("Send via Nemhandel"),
                 res_id=self.id,
                 target='new',
-                context={**self.env.context, 'disable_sms_verification': True}
+                context={**self.env.context, 'disable_sms_verification': True},
             )
 
         return self._get_records_action(
             name=_("Send via Nemhandel"),
-            target='new'
+            target='new',
         )
 
     def _action_send_notification(self, title, message):
@@ -152,10 +152,8 @@ class NemhandelRegistration(models.TransientModel):
                 _('Company settings')
             )
 
-        company = self.company_id
-
         if not self.edi_user_id:
-            edi_user = self.edi_user_id.sudo()._register_proxy_user(company, 'nemhandel', self.edi_mode)
+            edi_user = self.edi_user_id.sudo()._register_proxy_user(self.company_id, 'nemhandel', self.edi_mode)
             self.edi_user_id = edi_user
 
             # if there is an error when activating the participant below,

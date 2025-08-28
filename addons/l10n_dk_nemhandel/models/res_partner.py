@@ -1,11 +1,11 @@
 import logging
 import requests
-from lxml import etree
 from markupsafe import Markup
+from lxml import etree
 from hashlib import md5
 from urllib import parse
 
-from odoo import api, fields, models, _
+from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 from odoo.addons.l10n_dk_nemhandel.tools.demo_utils import handle_demo
@@ -32,8 +32,8 @@ class ResPartner(models.Model):
     )
 
     nemhandel_identifier_type = fields.Selection(
-        string="Nemhandel Endpoint Type",
-        help="Unique identifier used by OIOUBL and Nemhandel",
+        string='Nemhandel Endpoint Type',
+        help='Unique identifier used by OIOUBL and Nemhandel',
         compute="_compute_nemhandel_identifier_type", store=True, readonly=False,
         tracking=True,
         selection=[
@@ -44,8 +44,8 @@ class ResPartner(models.Model):
         ],
     )
     nemhandel_identifier_value = fields.Char(
-        string="Nemhandel Endpoint",
-        help="Code used to identify the Endpoint on Nemhandel",
+        string='Nemhandel Endpoint',
+        help='Code used to identify the Endpoint on Nemhandel',
         compute="_compute_nemhandel_identifier_value", store=True, readonly=False,
         tracking=True,
     )
@@ -102,6 +102,7 @@ class ResPartner(models.Model):
     # -------------------------------------------------------------------------
 
     def _get_edi_builder(self, invoice_edi_format):
+        # EXTENDS 'account_edi_ubl_cii'
         if invoice_edi_format == 'oioubl_21':
             return self.env['account.edi.xml.oioubl_21']
         return super()._get_edi_builder(invoice_edi_format)
@@ -114,11 +115,9 @@ class ResPartner(models.Model):
 
     def _get_suggested_invoice_edi_format(self):
         # EXTENDS 'account'
-        res = super()._get_suggested_invoice_edi_format()
         if self.country_code == 'DK':
             return 'oioubl_21'
-        else:
-            return res
+        return super()._get_suggested_invoice_edi_format()
 
     @api.model
     def _get_nemhandel_participant_info(self, edi_identification):
@@ -132,7 +131,7 @@ class ResPartner(models.Model):
             response = requests.get(smp_url, timeout=TIMEOUT)
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
-            _logger.debug(e)
+            _logger.info(e)
             return None
         return etree.fromstring(response.content)
 
@@ -184,10 +183,7 @@ class ResPartner(models.Model):
             '{*}ServiceMetadataReferenceCollection/{*}ServiceMetadataReference'
         )
         document_type = self.env['account.edi.xml.ubl_21']._get_customization_ids()[ubl_cii_format]
-        for service in service_references:
-            if document_type in parse.unquote_plus(service.attrib.get('href', '')):
-                return True
-        return False
+        return any(document_type in parse.unquote_plus(service.attrib.get('href', '')) for service in service_references)
 
     def _update_nemhandel_state_per_company(self, vals=None):
         partners = self.env['res.partner']
@@ -238,27 +234,23 @@ class ResPartner(models.Model):
 
         self_partner = self.with_company(company)
         old_value = self_partner.nemhandel_verification_state
-        self_partner.nemhandel_verification_state = self._get_nemhandel_verification_state(
-            self.nemhandel_identifier_type,
-            self.nemhandel_identifier_value,
-            self_partner.invoice_edi_format,
-        )
+        self_partner.nemhandel_verification_state = self._get_nemhandel_verification_state(self_partner.invoice_edi_format)
         if self_partner.nemhandel_verification_state == 'valid' and not self_partner.invoice_sending_method:
             self_partner.invoice_sending_method = 'nemhandel'
 
         self._l10n_dk_nemhandel_log_verification_state_update(company, old_value, self_partner.nemhandel_verification_state)
         return False
 
-    @api.model
     @handle_demo
-    def _get_nemhandel_verification_state(self, nemhandel_identifier_type, nemhandel_identifier_value, invoice_edi_format):
-        if not nemhandel_identifier_type or not nemhandel_identifier_value or invoice_edi_format != 'oioubl_21':
+    def _get_nemhandel_verification_state(self, invoice_edi_format):
+        self.ensure_one()
+        if not self.nemhandel_identifier_type or not self.nemhandel_identifier_value or invoice_edi_format != 'oioubl_21':
             return 'not_verified'
 
-        edi_identification = f"{nemhandel_identifier_type}:{nemhandel_identifier_value}".lower()
+        edi_identification = f"{self.nemhandel_identifier_type}:{self.nemhandel_identifier_value}".lower()
         participant_info = self._get_nemhandel_participant_info(edi_identification)
         if participant_info is None:
             return 'not_valid'
-        else:
-            is_participant_on_network = self._check_nemhandel_participant_exists(participant_info, edi_identification)
-            return 'valid' if is_participant_on_network else 'not_valid'
+
+        is_participant_on_network = self._check_nemhandel_participant_exists(participant_info, edi_identification)
+        return 'valid' if is_participant_on_network else 'not_valid'

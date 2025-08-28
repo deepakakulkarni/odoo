@@ -1,13 +1,15 @@
 import json
 from base64 import b64encode
 from contextlib import contextmanager
-from requests import Session, PreparedRequest, Response
+from requests import PreparedRequest, Response, Session
 from unittest.mock import patch
 
-from odoo.addons.account.tests.test_account_move_send import TestAccountMoveSendCommon
+from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests.common import tagged, freeze_time
 from odoo.tools.misc import file_open
+
+from odoo.addons.account.tests.test_account_move_send import TestAccountMoveSendCommon
 
 
 ID_CLIENT = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'
@@ -77,11 +79,11 @@ class TestNemhandelMessage(TestAccountMoveSendCommon):
             'date': '2023-01-01',
             'ref': 'Test reference',
             'invoice_line_ids': [
-                (0, 0, {
+                Command.create({
                     'name': 'line 1',
                     'product_id': self.product_a.id,
                 }),
-                (0, 0, {
+                Command.create({
                     'name': 'line 2',
                     'product_id': self.product_a.id,
                 }),
@@ -112,8 +114,7 @@ class TestNemhandelMessage(TestAccountMoveSendCommon):
         }
 
         responses = {
-            '/api/nemhandel/1/send_document': {'result': {
-                'messages': [{'message_uuid': FAKE_UUID[0]}] * nr_invoices}},
+            '/api/nemhandel/1/send_document': {'result': {'messages': [{'message_uuid': FAKE_UUID[0]}] * nr_invoices}},
             '/api/nemhandel/1/ack': {'result': {}},
             '/api/nemhandel/1/get_all_documents': {'result': {
                 'messages': [
@@ -229,11 +230,7 @@ class TestNemhandelMessage(TestAccountMoveSendCommon):
             wizard.action_send_and_print()
 
             self.env['account_edi_proxy_client.user']._cron_nemhandel_get_message_status()
-            self.assertRecordValues(
-                move, [{
-                    'nemhandel_move_state': 'error',
-                    'nemhandel_message_uuid': FAKE_UUID[0],
-                }])
+            self.assertRecordValues(move, [{'nemhandel_move_state': 'error', 'nemhandel_message_uuid': FAKE_UUID[0]}])
 
         # we can't send the ubl document again unless we regenerate the pdf
         move.invoice_pdf_report_id.unlink()
@@ -260,7 +257,9 @@ class TestNemhandelMessage(TestAccountMoveSendCommon):
         wizard.action_send_and_print()
 
         self.env['account_edi_proxy_client.user']._cron_nemhandel_get_message_status()
-        self.assertRecordValues(move, [{
+        self.assertRecordValues(
+            move,
+            [{
                 'nemhandel_move_state': 'done',
                 'nemhandel_message_uuid': FAKE_UUID[0],
             }],
@@ -283,22 +282,14 @@ class TestNemhandelMessage(TestAccountMoveSendCommon):
             self.env['account_edi_proxy_client.user']._cron_nemhandel_get_new_documents()
 
             move = self.env['account.move'].search([('nemhandel_message_uuid', '=', FAKE_UUID[1])])
-            self.assertRecordValues(
-                move, [{
-                    'nemhandel_move_state': 'error',
-                    'move_type': 'in_invoice',
-                }])
+            self.assertRecordValues(move, [{'nemhandel_move_state': 'error', 'move_type': 'in_invoice'}])
 
     def test_receive_success_nemhandel(self):
         # a correct move should be created
         self.env['account_edi_proxy_client.user']._cron_nemhandel_get_new_documents()
 
         move = self.env['account.move'].search([('nemhandel_message_uuid', '=', FAKE_UUID[1])])
-        self.assertRecordValues(
-            move, [{
-                'nemhandel_move_state': 'done',
-                'move_type': 'in_invoice',
-            }])
+        self.assertRecordValues(move, [{'nemhandel_move_state': 'done', 'move_type': 'in_invoice'}])
 
     def test_validate_partner_nemhandel(self):
         new_partner = self.env['res.partner'].create({
@@ -309,11 +300,13 @@ class TestNemhandelMessage(TestAccountMoveSendCommon):
 
         })
         self.assertRecordValues(
-            new_partner, [{
+            new_partner,
+            [{
                 'nemhandel_verification_state': False,
                 'nemhandel_identifier_type': '0184',
                 'nemhandel_identifier_value': False,
-            }])
+            }],
+        )
 
         new_partner.write({
             'nemhandel_identifier_type': '0088',

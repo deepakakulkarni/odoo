@@ -1,7 +1,7 @@
 from base64 import b64encode
 from datetime import timedelta
 
-from odoo import fields, models, _
+from odoo import _, fields, models
 from odoo.addons.account_edi_proxy_client.models.account_edi_proxy_user import AccountEdiProxyError
 
 
@@ -23,8 +23,7 @@ class AccountMoveSend(models.AbstractModel):
         # EXTENDS 'account'
         if method == 'nemhandel':
             return company.l10n_dk_nemhandel_proxy_state != 'rejected'
-        else:
-            return super()._is_applicable_to_company(method, company)
+        return super()._is_applicable_to_company(method, company)
 
     def _is_applicable_to_move(self, method, move, **move_data):
         # EXTENDS 'account'
@@ -33,13 +32,13 @@ class AccountMoveSend(models.AbstractModel):
             invoice_edi_format = move_data.get('invoice_edi_format') or 'oioubl_21'
             return all([
                 self._is_applicable_to_company(method, move.company_id),
-                self.env['res.partner']._get_nemhandel_verification_state(partner.nemhandel_identifier_type, partner.nemhandel_identifier_value, invoice_edi_format) == 'valid',
+                partner._get_nemhandel_verification_state(invoice_edi_format) == 'valid',
                 move.company_id.l10n_dk_nemhandel_proxy_state != 'rejected',
                 move._need_ubl_cii_xml(invoice_edi_format)
-                or move.ubl_cii_xml_id and move.nemhandel_move_state not in ('processing', 'done'),
+                or move.ubl_cii_xml_id and move.nemhandel_move_state not in {'processing', 'done'},
             ])
-        else:
-            return super()._is_applicable_to_move(method, move, **move_data)
+
+        return super()._is_applicable_to_move(method, move, **move_data)
 
     def _hook_if_errors(self, moves_data, allow_raising=True):
         # EXTENDS 'account'
@@ -62,48 +61,49 @@ class AccountMoveSend(models.AbstractModel):
         invoices_data_nemhandel = {}
         for invoice, invoice_data in invoices_data.items():
             partner = invoice.partner_id.commercial_partner_id.with_company(invoice.company_id)
-            if 'nemhandel' in invoice_data['sending_methods']:
-                if not partner.nemhandel_identifier_type or not partner.nemhandel_identifier_value:
-                    invoice.nemhandel_move_state = 'error'
-                    invoice_data['error'] = _('The partner is missing Nemhandel Endpoint Type or Value.')
-                    continue
+            if 'nemhandel' not in invoice_data['sending_methods']:
+                continue
 
-                if self.env['res.partner']._get_nemhandel_verification_state(partner.nemhandel_identifier_type, partner.nemhandel_identifier_value, invoice_data['invoice_edi_format']) != 'valid':
-                    invoice.nemhandel_move_state = 'error'
-                    invoice_data['error'] = _('Please verify partner configuration in partner settings.')
-                    continue
+            if not partner.nemhandel_identifier_type or not partner.nemhandel_identifier_value:
+                invoice.nemhandel_move_state = 'error'
+                invoice_data['error'] = _('The partner is missing Nemhandel Endpoint Type or Value.')
+                continue
 
-                if not self._is_applicable_to_move('nemhandel', invoice, **invoice_data):
-                    continue
+            if partner._get_nemhandel_verification_state(invoice_data['invoice_edi_format']) != 'valid':
+                invoice.nemhandel_move_state = 'error'
+                invoice_data['error'] = _('Please verify partner configuration in partner settings.')
+                continue
 
-                if invoice_data.get('ubl_cii_xml_attachment_values'):
-                    xml_file = invoice_data['ubl_cii_xml_attachment_values']['raw']
-                    filename = invoice_data['ubl_cii_xml_attachment_values']['name']
-                elif invoice.ubl_cii_xml_id and invoice.nemhandel_move_state not in ('processing', 'done'):
-                    xml_file = invoice.ubl_cii_xml_id.raw
-                    filename = invoice.ubl_cii_xml_id.name
-                else:
-                    invoice.nemhandel_move_state = 'error'
-                    builder = invoice.partner_id.commercial_partner_id._get_edi_builder(invoice_data['invoice_edi_format'])
-                    invoice_data['error'] = _(
-                        "Errors occurred while creating the EDI document (format: %s):",
-                        builder._description
-                    )
-                    continue
+            if not self._is_applicable_to_move('nemhandel', invoice, **invoice_data):
+                continue
 
-                receiver_identification = f"{partner.nemhandel_identifier_type}:{partner.nemhandel_identifier_value}"
-                params['documents'].append({
-                    'filename': filename,
-                    'receiver': receiver_identification,
-                    'ubl': b64encode(xml_file).decode(),
-                })
-                invoices_data_nemhandel[invoice] = invoice_data
+            if invoice_data.get('ubl_cii_xml_attachment_values'):
+                xml_file = invoice_data['ubl_cii_xml_attachment_values']['raw']
+                filename = invoice_data['ubl_cii_xml_attachment_values']['name']
+            elif invoice.ubl_cii_xml_id and invoice.nemhandel_move_state not in {'processing', 'done'}:
+                xml_file = invoice.ubl_cii_xml_id.raw
+                filename = invoice.ubl_cii_xml_id.name
+            else:
+                invoice.nemhandel_move_state = 'error'
+                builder = invoice.partner_id.commercial_partner_id._get_edi_builder(invoice_data['invoice_edi_format'])
+                invoice_data['error'] = _(
+                    "Errors occurred while creating the EDI document (format: %s):",
+                    builder._description,
+                )
+                continue
+
+            receiver_identification = f"{partner.nemhandel_identifier_type}:{partner.nemhandel_identifier_value}"
+            params['documents'].append({
+                'filename': filename,
+                'receiver': receiver_identification,
+                'ubl': b64encode(xml_file).decode(),
+            })
+            invoices_data_nemhandel[invoice] = invoice_data
 
         if not params['documents']:
             return
 
-        edi_user = next(iter(invoices_data)).company_id.account_edi_proxy_client_ids.filtered(
-            lambda u: u.proxy_type == 'nemhandel')
+        edi_user = next(iter(invoices_data)).company_id.account_edi_proxy_client_ids.filtered(lambda u: u.proxy_type == 'nemhandel')
 
         try:
             response = edi_user._call_nemhandel_proxy(

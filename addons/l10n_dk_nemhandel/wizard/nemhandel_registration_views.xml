@@ -61,7 +61,6 @@
                     </div>
                 </sheet>
 
-
                 <footer>
                     <div name="nemhandel_send_code" invisible="l10n_dk_nemhandel_proxy_state != 'not_registered'">
                         <button string="Activate Nemhandel"

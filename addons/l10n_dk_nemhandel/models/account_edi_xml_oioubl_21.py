@@ -1,19 +1,8 @@
-from odoo import models, tools, _
+from odoo import _, models, tools
 from odoo.tools import html2plaintext
 
 DANISH_NATIONAL_IT_AND_TELECOM_AGENCY_ID = '320'
 
-PAYMENT_MEANS_CODE = {
-    # https://www.oioubl.info/codelists/en/urn_oioubl_codelist_paymentmeanscode-1.1.html
-    'unknown': 1,
-    'cash': 10,
-    'cheque': 20,
-    'debit': 31,
-    'bank': 42,
-    'card': 48,  # credit card
-    'direct debit': 49,
-    'compensation': 97,
-}
 UBL_TO_OIOUBL_TAX_CATEGORY_ID_MAPPING = {
     # Simple mapping between tax type provided in UBL and what is accepted in OIOUBL
     # https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL5305/
@@ -122,14 +111,13 @@ class AccountEdiXmlOIOUBL21(models.AbstractModel):
         vat = format_vat_number(partner)
         schemeID = 'DK:SE' if vat[:2] == 'DK' else 'ZZZ'
         for vals in vals_list:
-            if partner.vat:
-                # SE is the danish vat number
-                # DK:SE indicates we're using it and 'ZZZ' is for international number
-                # https://www.oioubl.info/Codelists/en/urn_oioubl_scheme_partytaxschemecompanyid-1.1.html
-                vals.update({
-                    'company_id_attrs': {'schemeID': schemeID},
-                    'company_id': vat,
-                })
+            # SE is the danish vat number
+            # DK:SE indicates we're using it and 'ZZZ' is for international number
+            # https://www.oioubl.info/Codelists/en/urn_oioubl_scheme_partytaxschemecompanyid-1.1.html
+            vals.update({
+                'company_id_attrs': {'schemeID': schemeID},
+                'company_id': vat,
+            })
 
         return vals_list
 
@@ -151,7 +139,7 @@ class AccountEdiXmlOIOUBL21(models.AbstractModel):
         for vals in vals_list:
             # Hardcoded 'unknown' for now
             # Later on, it would be nice to create a dynamically selected template that would depends on the payment means
-            vals['payment_means_code'] = PAYMENT_MEANS_CODE['unknown']
+            vals['payment_means_code'] = 1
 
         return vals_list
 
@@ -181,13 +169,14 @@ class AccountEdiXmlOIOUBL21(models.AbstractModel):
             return []
 
         sign = 1 if invoice.is_inbound(include_receipts=True) else -1
+        note_vals = [{'note_vals': [{'note': html2plaintext(invoice.invoice_payment_term_id.note)}]}]
         return [
             {
                 'id': line.id,
                 'amount': sign * line.amount_currency,
                 'currency_name': line.currency_id.name,
                 'currency_dp': self._get_currency_decimal_places(line.currency_id),
-                'note_vals': [{'note_vals': [{'note': html2plaintext(invoice.invoice_payment_term_id.note)}]}],
+                'note_vals': note_vals,
                 'settlement_period': {
                     'start_date': invoice.invoice_date,
                     'end_date': line.date_maturity,
@@ -210,15 +199,17 @@ class AccountEdiXmlOIOUBL21(models.AbstractModel):
         vals_list = super()._get_tax_category_list(customer, supplier, taxes)
         for vals in vals_list:
             # TaxCategory https://www.oioubl.info/Classes/en/TaxCategory.html
-            vals['id_attrs'] = {
-                'schemeID': 'urn:oioubl:id:taxcategoryid-1.3',
-                'schemeAgencyID': DANISH_NATIONAL_IT_AND_TELECOM_AGENCY_ID,
-            }
-            vals['tax_scheme_vals'] = {
-                'id': 63,
-                'id_attrs': {'schemeID': 'urn:oioubl:id:taxschemeid-1.5'},
-                'name': 'Moms',
-            }
+            vals.update({
+                'id_attrs': {
+                    'schemeID': 'urn:oioubl:id:taxcategoryid-1.3',
+                    'schemeAgencyID': DANISH_NATIONAL_IT_AND_TELECOM_AGENCY_ID,
+                },
+                'tax_scheme_vals': {
+                    'id': 63,
+                    'id_attrs': {'schemeID': 'urn:oioubl:id:taxschemeid-1.5'},
+                    'name': 'Moms',
+                },
+            })
             # OIOUBL can't contain name for category
             # /Invoice[1]/cac:InvoiceLine[1]/cac:Item[1]/cac:ClassifiedTaxCategory[1]
             # [W-LIB230] Name should only be used within NES profiles
@@ -233,15 +224,17 @@ class AccountEdiXmlOIOUBL21(models.AbstractModel):
         # http://www.datypic.com/sc/ubl20/e-cbc_DocumentTypeCode.html
         vals = super()._get_document_type_code_vals(invoice, invoice_data)
         vals['value'] = "380" if invoice.move_type == 'out_invoice' else "381"
-        vals['attrs']['listAgencyID'] = "6"
-        vals['attrs']['listID'] = "UN/ECE 1001"
+        vals['attrs'].update({
+            'listAgencyID': "6",
+            'listID': "UN/ECE 1001",
+        })
         return vals
 
     def _export_invoice_constraints(self, invoice, vals):
         # EXTENDS account.edi.xml.ubl_20
         constraints = super()._export_invoice_constraints(invoice, vals)
 
-        for partner_type in ('supplier', 'customer'):
+        for partner_type in {'supplier', 'customer'}:
             partner = vals[partner_type]
             building_number = tools.street_split(partner.street).get('street_number')
             if not building_number:

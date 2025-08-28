@@ -1,5 +1,5 @@
 from contextlib import contextmanager
-from requests import Session, PreparedRequest, Response
+from requests import PreparedRequest, Response, Session
 
 from odoo.exceptions import ValidationError
 from odoo.tests.common import tagged, TransactionCase, freeze_time

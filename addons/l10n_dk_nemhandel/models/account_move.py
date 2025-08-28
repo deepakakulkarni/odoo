@@ -1,4 +1,4 @@
-from odoo import api, fields, models, _
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -18,19 +18,6 @@ class AccountMove(models.Model):
         string='Nemhandel status',
         copy=False,
     )
-
-    def _need_oioubl_21_xml(self):
-        self.ensure_one()
-
-        res = super()._need_ubl_cii_xml()
-        partner = self.partner_id.commercial_partner_id
-        if partner.invoice_edi_format != 'oioubl_21':
-            return res
-        if not partner.nemhandel_identifier_type or not partner.nemhandel_identifier_value:
-            return False
-        if partner.nemhandel_verification_label == 'not_verified':
-            partner.button_nemhandel_check_partner_endpoint()
-        return res and partner.nemhandel_is_endpoint_valid
 
     @api.depends('state')
     def _compute_nemhandel_move_state(self):
@@ -54,6 +41,7 @@ class AccountMove(models.Model):
 
     @api.model
     def _get_ubl_cii_builder_from_xml_tree(self, tree):
+        # Extends account_edi_ubl_cii
         customization_id = tree.find('{*}CustomizationID')
         if customization_id is not None and 'OIOUBL-2' in customization_id.text:
             return self.env['account.edi.xml.oioubl_21']
