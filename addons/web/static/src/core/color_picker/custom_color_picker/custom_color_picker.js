@@ -46,6 +46,7 @@ export class CustomColorPicker extends Component {
         this.colorComponents = {};
         this.uniqueId = uniqueId("colorpicker");
         this.selectedHexValue = "";
+        this.shouldSetSelectedColor = false;
         this.lastFocusedSliderEl = undefined;
         if (!this.props.selectedColor) {
             this.props.selectedColor = this.props.defaultColor;
@@ -172,6 +173,19 @@ export class CustomColorPicker extends Component {
             value = max;
         }
         return clamp(value, min, max);
+    }
+    /**
+     * Selects and applies a currently previewed color if "Enter" was pressed.
+     *
+     * @param {String} hotkey
+     */
+    selectColorOnEnter(hotkey) {
+        if (hotkey === "enter" && this.shouldSetSelectedColor) {
+            this.pickerFlag = false;
+            this.sliderFlag = false;
+            this.opacitySliderFlag = false;
+            this._colorSelected();
+        }
     }
 
     //--------------------------------------------------------------------------
@@ -345,6 +359,7 @@ export class CustomColorPicker extends Component {
      * @private
      */
     _colorSelected() {
+        this.shouldSetSelectedColor = false;
         this.props.onColorSelect(this.colorComponents);
     }
     /**
@@ -399,7 +414,8 @@ export class CustomColorPicker extends Component {
     }
     onPointerUp() {
         if (this.pickerFlag || this.sliderFlag || this.opacitySliderFlag) {
-            this._colorSelected();
+            this.shouldSetSelectedColor = true;
+            this._updateCssColor();
         }
         this.pickerFlag = false;
         this.sliderFlag = false;
@@ -408,6 +424,35 @@ export class CustomColorPicker extends Component {
         if (this.lastFocusedSliderEl) {
             this.lastFocusedSliderEl.focus();
             this.lastFocusedSliderEl = undefined;
+        }
+    }
+    /**
+     * Applies the currently previewed color, when previewed with a pointer.
+     *
+     * @param {PointerEvent} ev
+     */
+    onCustomPickerPointerLeave(ev) {
+        if (this.shouldSetSelectedColor) {
+            this._colorSelected();
+        }
+    }
+    /**
+     * Applies the currently previewed color, when previewed with the keyboard.
+     *
+     * @param {FocusEvent} ev
+     */
+    onCustomPickerFocusout(ev) {
+        if (!ev.relatedTarget) {
+            return;
+        }
+        if (ev.relatedTarget.closest(".o_custom_pickers_container")) {
+            this.pickerFlag = false;
+            this.sliderFlag = false;
+            this.opacitySliderFlag = false;
+            return;
+        }
+        if (this.shouldSetSelectedColor) {
+            this._colorSelected();
         }
     }
     /**
@@ -455,6 +500,7 @@ export class CustomColorPicker extends Component {
      */
     onPickerKeydown(ev) {
         const hotkey = getActiveHotkey(ev);
+        this.selectColorOnEnter(hotkey);
         if (!this.getAllowedHotkeys(ARROW_KEYS).includes(hotkey)) {
             return;
         }
@@ -479,6 +525,7 @@ export class CustomColorPicker extends Component {
 
         this._updateHsl(this.colorComponents.hue, saturation, lightness);
         this._updateUI();
+        this.shouldSetSelectedColor = true;
     }
     /**
      * Updates color when user starts clicking on slider.
@@ -519,6 +566,7 @@ export class CustomColorPicker extends Component {
      */
     onSliderKeydown(ev) {
         const hotkey = getActiveHotkey(ev);
+        this.selectColorOnEnter(hotkey);
         if (!this.getAllowedHotkeys(SLIDER_KEYS).includes(hotkey)) {
             return;
         }
@@ -529,6 +577,7 @@ export class CustomColorPicker extends Component {
         });
         this._updateHsl(hue, this.colorComponents.saturation, this.colorComponents.lightness);
         this._updateUI();
+        this.shouldSetSelectedColor = true;
     }
     /**
      * Updates opacity when user starts clicking on opacity slider.
@@ -568,6 +617,7 @@ export class CustomColorPicker extends Component {
      */
     onOpacitySliderKeydown(ev) {
         const hotkey = getActiveHotkey(ev);
+        this.selectColorOnEnter(hotkey);
         if (!this.getAllowedHotkeys(SLIDER_KEYS).includes(hotkey)) {
             return;
         }
@@ -575,6 +625,7 @@ export class CustomColorPicker extends Component {
 
         this._updateOpacity(opacity);
         this._updateUI();
+        this.shouldSetSelectedColor = true;
     }
     /**
      * Called when input value is changed -> Updates UI: Set picker and slider
