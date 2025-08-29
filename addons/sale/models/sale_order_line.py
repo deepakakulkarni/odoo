@@ -309,21 +309,17 @@ class SaleOrderLine(models.Model):
         string="Parent Section Line",
         comodel_name='sale.order.line',
         compute='_compute_parent_id',
-        index='btree_not_null',
-        copy=False,
-        store=True,
-        precompute=True,
-        readonly=False,
     )  # The section or subsection this line belongs to.
     # The lines (not sections) that belong to this section or subsection.
-    child_ids = fields.One2many(comodel_name='sale.order.line', inverse_name='parent_id')
     collapse_prices = fields.Boolean(
         string="Collapse Prices",
         copy=True,
+        default=False,
     )  # Whether this section's lines' prices will be hidden in reports and in the portal.
     collapse_composition = fields.Boolean(
         string="Collapse Composition",
         copy=True,
+        default=False,
     )  # Whether this section's lines will be hidden in reports and in the portal.
 
     #=== COMPUTE METHODS ===#
@@ -1457,6 +1453,18 @@ class SaleOrderLine(models.Model):
             if l.move_id.state == 'posted' and l.move_id not in invoices  # don't recompute with the final invoice
         )
 
+    def _is_line_in_section(self, line):
+        """Return whether the line is a direct or indirect child of the section."""
+        self.ensure_one()
+        is_direct_child = line.parent_id == self and not line.display_type
+        is_indirect_child = (
+            self.display_type == 'line_section'
+            and line.parent_id
+            and line.parent_id.display_type == 'line_subsection'
+            and line.parent_id.parent_id == self
+        )
+        return is_direct_child or is_indirect_child
+
     def _get_grouped_section_summary(self):
         """Return a tax-wise summary of sales order lines linked to section.
 
@@ -1464,18 +1472,20 @@ class SaleOrderLine(models.Model):
         """
         self.ensure_one()
 
-        section_lines = (self.child_ids + self.child_ids.child_ids).filtered(
-            lambda sol: not sol.display_type
-        )
-        return [
-            {
-                'tax_labels': [tax.tax_label for tax in taxes if tax.tax_label],
-                'price_subtotal': sum(lines.mapped('price_subtotal')),
-                'price_total': sum(lines.mapped('price_total')),
-            }
-            for taxes, lines in section_lines.grouped('tax_ids').items()
-        ] or [{
-            'tax_labels': [],
+        section_lines = self.order_id.order_line.filtered(self._is_line_in_section)
+        result = []
+        for taxes, lines in groupby(section_lines, key=lambda l: l.tax_ids):
+            tax_labels = [tax.tax_label for tax in taxes if tax.tax_label]
+            subtotal = sum(l.price_subtotal for l in lines)
+            result.append({
+                'name': self.name,
+                'taxes': tax_labels,
+                'price_subtotal': subtotal,
+            })
+
+        return result or [{
+            'name': self.name,
+            'taxes': [],
             'price_subtotal': 0.0,
             'price_total': 0.0,
         }]
@@ -1489,7 +1499,7 @@ class SaleOrderLine(models.Model):
     def _get_section_totals(self, totals_field):
         """Return the total/subtotal amount sale order lines linked to section."""
         self.ensure_one()
-        section_lines = self.child_ids + self.child_ids.child_ids
+        section_lines = self.order_id.order_line.filtered(self._is_line_in_section)
         return sum(section_lines.mapped(totals_field))
 
     #=== CORE METHODS OVERRIDES ===#
@@ -1660,12 +1670,3 @@ class SaleOrderLine(models.Model):
             # Only consider combo item lines (not optional product lines)
             return self.linked_line_ids.filtered('combo_item_id')
         return self
-
-    def _conditional_add_to_compute(self, fname, condition):
-        field = self._fields[fname]
-        to_reset = self.filtered(lambda line:
-            condition(line)
-            and not self.env.is_protected(field, line)
-        )
-        to_reset.invalidate_recordset([fname])
-        self.env.add_to_compute(field, to_reset)
