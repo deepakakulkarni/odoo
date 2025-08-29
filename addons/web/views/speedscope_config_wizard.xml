@@ -53,7 +53,7 @@
                             <input type="checkbox" class="form-check-input" id="sql_density_profile" name="sql_density_profile" value="True"/>
                             <label class="form-check-label" for="sql_density_profile">SQL density</label>
                         </div>
-                        <div class="form-check" t-if="any(profile.traces_async for profile in profiles)">
+                        <div class="form-check" t-if="any(profile.traces_async or profile.traces_sync for profile in profiles)">
                             <input type="checkbox" class="form-check-input" id="frames_profile" name="frames_profile" value="True"/>
                             <label class="form-check-label" for="frames_profile">Frames</label>
                         </div>
