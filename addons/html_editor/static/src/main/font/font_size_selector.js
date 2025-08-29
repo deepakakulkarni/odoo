@@ -16,7 +16,6 @@ export class FontSizeSelector extends Component {
         getDisplay: Function,
         onFontSizeInput: Function,
         onSelected: Function,
-        document: { validate: (p) => p.nodeType === Node.DOCUMENT_NODE },
         ...toolbarButtonProps,
     };
     static components = { Dropdown, DropdownItem };
@@ -41,7 +40,7 @@ export class FontSizeSelector extends Component {
 
                 this.fontSizeInput = iframeDoc.createElement("input");
                 const isDarkMode = cookie.get("color_scheme") === "dark";
-                const htmlStyle = getHtmlStyle(this.props.document);
+                const htmlStyle = getHtmlStyle(document);
                 const backgroundColor = getCSSVariableValue(
                     isDarkMode ? "gray-200" : "white",
                     htmlStyle
