@@ -782,8 +782,10 @@ export class PosData extends Reactive {
                 .filter((id) => typeof id === "number");
 
             if (ids.length) {
-                const result = await this.read("pos.order", ids);
-                const serverIds = result.map((r) => r.id);
+                const result = await this.callRelated("pos.order", "read_pos_orders", [
+                    [["id", "in", ids]],
+                ]);
+                const serverIds = result["pos.order"].map((r) => r.id);
 
                 for (const id of ids) {
                     if (!serverIds.includes(id)) {
