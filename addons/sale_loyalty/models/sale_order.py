@@ -7,14 +7,31 @@ import itertools
 
 import random
 
+from pytz import timezone
+
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Command
 from odoo.tools.float_utils import float_is_zero, float_round
 from odoo.osv import expression
 
+
 def _generate_random_reward_code():
     return str(random.getrandbits(32))
+
+
+def _get_confirmed_tx_creation_date(order):
+    """Return the creation date of the earliest confirmed transaction to check which loyalty
+    programs are applicable. If no transactions are confirmed, return the current day, using the
+    salesperson's time zone.
+    """
+    order_tz = order.user_id.tz or 'UTC'
+    confirmed_txs = order.transaction_ids.filtered(lambda tx: tx.state in ('done', 'authorized'))
+    if confirmed_txs:
+        # If order is getting confirmed, use the earliest finalized transaction's create date
+        return min(confirmed_txs.mapped('create_date')).astimezone(timezone(order_tz)).date()
+    return fields.Date.context_today(order.with_context(tz=order_tz))
+
 
 class SaleOrder(models.Model):
     _inherit = "sale.order"
@@ -456,7 +473,9 @@ class SaleOrder(models.Model):
         self.ensure_one()
         return [('active', '=', True), ('sale_ok', '=', True),
                 ('company_id', 'in', (self.company_id.id, self.company_id.parent_id.id, False)),
-                '|', ('date_to', '=', False), ('date_to', '>=', fields.Date.context_today(self))]
+                '|', ('date_to', '=', False),
+                     ('date_to', '>=', _get_confirmed_tx_creation_date(self)),
+               ]
 
     def _get_trigger_domain(self):
         """
@@ -465,7 +484,9 @@ class SaleOrder(models.Model):
         self.ensure_one()
         return [('active', '=', True), ('program_id.sale_ok', '=', True),
                 ('company_id', 'in', (self.company_id.id, self.company_id.parent_id.id, False)),
-                '|', ('program_id.date_to', '=', False), ('program_id.date_to', '>=', fields.Date.context_today(self))]
+                '|', ('program_id.date_to', '=', False),
+                     ('program_id.date_to', '>=', _get_confirmed_tx_creation_date(self)),
+               ]
 
     def _get_applicable_program_points(self, domain=None):
         """
@@ -1103,7 +1124,7 @@ class SaleOrder(models.Model):
         if not program or not program.active:
             return {'error': _('This code is invalid (%s).', code), 'not_found': True}
         elif (program.limit_usage and program.total_order_count >= program.max_usage) or\
-            (program.date_to and program.date_to < fields.Date.context_today(self)):
+            (program.date_to and program.date_to < _get_confirmed_tx_creation_date(self)):
             return {'error': _('This code is expired (%s).', code)}
 
         # Rule will count the next time the points are updated
