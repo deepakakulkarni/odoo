@@ -10,3 +10,23 @@
         }
     }
 }
+
+/*                 Quick-Edit Form View
+ **********************************************************/
+
+.modal-dialog:has(.o_calendar_calendar_event_form_quick_create) {
+    --modal-width: 450px;
+}
+
+.o_calendar_calendar_event_form_quick_create {
+    .o_form_nosheet {
+        padding: 5px;
+        > div {
+            margin-top: 0.5rem;
+        }
+    }
+    i.fa {
+        text-align: center;
+        min-width: 2rem;
+    }
+}
