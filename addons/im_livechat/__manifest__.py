@@ -130,7 +130,7 @@ Help your customers with this chat, and analyse their feedback.
             ('include', 'web._assets_bootstrap_backend'),
             'web/static/src/scss/bootstrap_overridden.scss',
             'web/static/src/scss/ui.scss',
-            'web/static/src/libs/fontawesome/css/font-awesome.css',
+            ('include', 'web._fonts_fontawesome'),
             'web/static/src/scss/animation.scss',
             'web/static/lib/odoo_ui_icons/style.css',
             'web/static/src/webclient/webclient.scss',
