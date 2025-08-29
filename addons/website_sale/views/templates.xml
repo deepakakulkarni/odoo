@@ -2140,7 +2140,7 @@
                                     >
                                         <div
                                             id="contact_us_wrapper"
-                                            t-attf-class="d-flex oe_structure oe_structure_solo #{_div_classes}"
+                                            t-attf-class="d-flex my-4 oe_structure oe_structure_solo #{_div_classes}"
                                         >
                                             <section
                                                 class="s_text_block"
@@ -2148,8 +2148,8 @@
                                                 data-name="Text">
                                                 <div class="container">
                                                     <a
-                                                        t-att-href="website.contact_us_button_url"
-                                                        t-att-data-url="website.contact_us_button_url"
+                                                        t-att-href="website.contact_us_link_url"
+                                                        t-att-data-url="website.contact_us_link_url"
                                                         class="btn btn-primary btn_cta"
                                                     >
                                                         Contact Us
@@ -2348,7 +2348,10 @@
             <attribute name="t-att-class" remove="flex-lg-grow-0" separator=" "/>
         </xpath>
         <xpath expr="//div[@id='o_wsale_cta_wrapper']" position="inside">
-            <div class="d-flex gap-5 flex-grow-1 justify-content-between align-items-center order-first w-100 mb-3 pb-3 border-bottom">
+            <div
+                id="o_price_boxed_row"
+                t-attf-class="d-flex gap-5 flex-grow-1 justify-content-between align-items-center order-first w-100 mb-3 pb-3 border-bottom {{'d-none' if combination_info.get('hide_price') else ''}}"
+            >
                 <span name="o_wsale_cta_wrapper_boxed_price_label" class="text-muted">Price</span>
                 <t t-call="website_sale.product_price"/>
             </div>
@@ -2649,7 +2652,7 @@
     <template id="product_price">
         <div
             name="product_price"
-            t-attf-class="product_price {{'' if is_view_active('website_sale.cta_wrapper_boxed') else 'mt-2'}} {{'d-none' if combination_info['prevent_zero_price_sale'] else 'd-inline-block'}}"
+            t-attf-class="product_price {{'' if is_view_active('website_sale.cta_wrapper_boxed') else 'mt-2'}} {{'d-none' if combination_info.get('hide_price') else 'd-inline-block'}}"
         >
             <div
                 name="product_price_container"
@@ -2697,7 +2700,10 @@
                 <t t-out="combination_info['tax_disclaimer']"/>
             </small>
         </div>
-        <div id="product_unavailable" t-attf-class="{{'d-flex' if combination_info['prevent_zero_price_sale'] else 'd-none'}}">
+        <div
+            id="product_unavailable"
+            t-attf-class="{{ 'd-flex' if combination_info['prevent_zero_price_sale'] and combination_info['hide_price'] else 'd-none' }}"
+        >
             <br/>
         </div>
     </template>
@@ -3309,7 +3315,7 @@
                             </div>
                             <div class="d-flex flex-column gap-2 align-items-end">
                                 <h6
-                                    class="d-flex mb-0 text-end"
+                                    t-attf-class="d-flex mb-0 text-end"
                                     name="suggested_product_price_container"
                                 >
                                     <t
