@@ -84,7 +84,7 @@
                 label: panelLabel,
                 className: 'o_wsale_products_opt_layout_catalog o_wsale_products_opt_design_panel',
                 img: '/website_sale/static/src/img/products_entries_design/style_catalog_panel.svg',
-                suggestedClasses: suggestedClassesCatalogVertical + suggestedClassesCatalogDefaultPromote + 'o_wsale_products_opt_rounded_3',
+                suggestedClasses: suggestedClassesCatalogVertical + suggestedClassesCatalogSubtle + 'o_wsale_products_opt_rounded_3 o_wsale_products_opt_cc o_wsale_products_opt_cc5 o_wsale_products_opt_hover_show_description',
                 gap: 16,
             },
             {
@@ -243,10 +243,14 @@
                 t-set="catalogChips"
                 t-value="this.isActiveItem('wsale_design_chips_catalog')"
             />
+            <t
+                t-set="catalogPanel"
+                t-value="this.isActiveItem('wsale_design_panel_catalog')"
+            />
 
             <BuilderRow
                 label.translate="Hover Effect"
-                t-if="anyThumb || anyCard || catalogThumb || catalogChips"
+                t-if="anyThumb || anyCard || catalogThumb || catalogChips || (catalogPanel and this.isActiveItem('o_has_description_opt'))"
                 >
                 <BuilderSelect>
                     <BuilderSelectItem
@@ -277,6 +281,11 @@
                         t-if="anyCard || catalogChips"
                         classAction="'o_wsale_products_opt_hover_border_primary'">
                         Border-Primary
+                    </BuilderSelectItem>
+                    <BuilderSelectItem
+                        t-if="catalogPanel"
+                        classAction="'o_wsale_products_opt_hover_show_description'">
+                        Show description
                     </BuilderSelectItem>
                 </BuilderSelect>
             </BuilderRow>
@@ -376,7 +385,7 @@
             </BuilderRow>
 
             <BuilderRow label.translate="Description">
-                <BuilderCheckbox classAction="'o_wsale_products_opt_has_description'"/>
+                <BuilderCheckbox id="'o_has_description_opt'" classAction="'o_wsale_products_opt_has_description'"/>
             </BuilderRow>
 
             <BuilderRow
