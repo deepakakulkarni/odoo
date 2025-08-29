@@ -127,6 +127,7 @@ class Binary(http.Controller):
                     css = asset_type == 'css'
                     js = asset_type == 'js'
                     binary = asset_type == 'binary'
+                    extension = filename.rsplit('.', 1)[1]
                     bundle = rw_env['ir.qweb']._get_asset_bundle(
                         bundle_name,
                         css=css,
@@ -138,14 +139,16 @@ class Binary(http.Controller):
                         assets_params=assets_params,
                     )
                     # check if the version matches. If not, redirect to the last version
-                    if not debug_assets and unique != ANY_UNIQUE and unique != bundle.get_version(asset_type):
+                    if not debug_assets and unique != ANY_UNIQUE and unique != bundle.get_version(extension if binary else asset_type):
                         return request.redirect(bundle.get_link(asset_type))
                     if css and bundle.stylesheets:
                         attachment = env['ir.attachment'].sudo().browse(bundle.css().id)
                     elif js and bundle.javascripts:
                         attachment = env['ir.attachment'].sudo().browse(bundle.js().id)
-                    elif binary and bundle.binary:
-                        attachment = env['ir.attachment'].sudo().browse(bundle.bin().id)
+                    elif binary and bundle.binaries:
+                        print(149, "binary ext", extension)
+                        attachment = env['ir.attachment'].sudo().browse(bundle.bin(extension).id)
+                        print(151, "got", attachment)
                 except ValueError as e:
                     _logger.warning("Parsing asset bundle %s has failed: %s", filename, e)
                     raise request.not_found() from e

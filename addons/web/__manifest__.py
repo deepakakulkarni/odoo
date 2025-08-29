@@ -539,19 +539,13 @@ This module provides the core of the Odoo Web Client.
             '/web/static/lib/fullcalendar/list/index.global.js',
         ],
         'web.fonts_fontawesome': [
-            '/web/static/src/libs/fontawesome/fonts/fontawesome-webfont.woff',
-        ],
-        'web.fonts_fontawesome2': [
             '/web/static/src/libs/fontawesome/fonts/fontawesome-webfont.woff2',
+            '/web/static/src/libs/fontawesome/fonts/fontawesome-webfont.woff',
+            'web/static/src/libs/fontawesome/css/font-awesome.css',
         ],
         'web._fonts_fontawesome': [
-            'web/static/src/libs/fontawesome/css/font-awesome.css',
-            ('params', '''{
-                "css_urls": {
-                    "web.fonts_fontawesome": ["../fonts/fontawesome-webfont.woff?v=4.7.0"],
-                    "web.fonts_fontawesome2": ["../fonts/fontawesome-webfont.woff2?v=4.7.0"]
-                }
-            }'''),
+            # TODO remove
+            ('include', 'web.fonts_fontawesome'),
         ],
     },
     'bootstrap': True,  # load translations for login screen,

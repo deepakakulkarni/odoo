@@ -58,7 +58,7 @@ class AssetsBundle(object):
         self.javascripts = []
         self.templates = []
         self.stylesheets = []
-        self.binary = None
+        self.binaries = []
         self.css_errors = []
         self.files = files
         self.rtl = rtl
@@ -84,12 +84,17 @@ class AssetsBundle(object):
                 'inline': f['content'],
                 'last_modified': None if self.is_debug_assets else f.get('last_modified'),
             }
-            if css:
-                css_urls_param = f['params'].get('css_urls', {})
+            if css and not binary:
                 css_urls = {}
-                for bundle, urls in css_urls_param.items():
-                    links = self.env['ir.qweb']._get_asset_links(bundle, binary=True)
-                    css_urls.setdefault(links[0], urls)
+                if self.binaries:
+                    # Required binaries must be BEFORE *css inside bundle
+                    self.has_binary = True
+                    web_dir = os.path.dirname(params['url'])
+                    for bin, attachment in zip(self.binaries, self.bins()):
+                        rel_name = os.path.relpath(bin.name, web_dir)
+                        css_urls.setdefault(attachment.sudo().url, [bin.name, rel_name])
+                    self.has_binary = False
+
                 css_params = {
                     'rtl': self.rtl,
                     'autoprefix': self.autoprefix,
@@ -109,13 +114,10 @@ class AssetsBundle(object):
                     self.javascripts.append(JavascriptAsset(self, **params))
                 elif extension == 'xml':
                     self.templates.append(XMLAsset(self, **params))
-            if binary:
-                if f == files[0]:
-                    self.binary = BinaryAsset(self, **params)
-                else:
-                    _logger.warning("Binary asset bundles can only accept a single file")
-        if self.has_binary and not self.files:
-            _logger.warning("Binary asset bundles require a single file")
+            if extension in BINARY_EXTENSIONS:
+                self.binaries.append(BinaryAsset(self, **params))
+        if self.has_binary and not self.binaries:
+            _logger.warning("Binary asset bundles requires a binary file: %r", BINARY_EXTENSIONS)
 
     def get_links(self):
         """
@@ -123,8 +125,9 @@ class AssetsBundle(object):
         """
         response = []
 
+        print(128, "get links", self.has_binary)
         if self.has_binary:
-            ext = self.binary.extension
+            ext = self.binaries[0].extension
             response.append(self.get_link(ext))
             return response
 
@@ -155,7 +158,10 @@ class AssetsBundle(object):
             elif asset_type == 'js':
                 assets = self.javascripts + self.templates
             elif self.has_binary:
-                assets = [self.binary]
+                print(161, "get checksum", asset_type, self.binaries)
+                for binary in self.binaries:
+                    if binary.extension == asset_type:
+                        assets = [binary]
             else:
                 raise ValueError(f'Asset type {asset_type} not known')
 
@@ -297,16 +303,22 @@ class AssetsBundle(object):
         # (this applies to css bundles only)
         fname = '%s.%s' % (self.name, extension)
         mimetype = (
+            'font/woff' if extension in ['woff', 'min.woff'] else
+            'font/woff2' if extension in ['woff2', 'min.woff2'] else
             'text/css' if extension in ['css', 'min.css'] else
             'text/xml' if extension in ['xml', 'min.xml'] else
             'application/json' if extension in ['js.map', 'css.map'] else
             'application/javascript'
         )
-        unique = self.get_version('css' if self.is_css(extension) else 'js')
+        unique = self.get_version(
+            extension.rsplit('.')[-1] if self.has_binary else
+            'css' if self.is_css(extension) else 'js'
+        )
         url = self.get_asset_url(
             unique=unique,
             extension=extension,
         )
+        print(313, "save", fname, mimetype, url)
         values = {
             'name': fname,
             'mimetype': mimetype,
@@ -731,14 +743,30 @@ css_error_message {
         error = f"{error}This error occurred while compiling the bundle {self.name!r} containing:"
         return error
 
-    def bin(self):
-        base_ext = self.binary.extension
-        is_minified = not self.is_debug_assets
-        extension = f'min.{base_ext}' if is_minified else base_ext
-        attachments = self.get_attachments(extension)
-        if attachments:
-            return attachments
-        return self.save_attachment(extension, self.binary._fetch_content())
+    def bins(self):
+        result = self.env['ir.attachment']
+        for binary in self.binaries:
+            base_ext = binary.extension
+            is_minified = not self.is_debug_assets
+            extension = f'min.{base_ext}' if is_minified else base_ext
+            attachments = self.get_attachments(extension)
+            if not attachments:
+                attachments = self.save_attachment(extension, binary._fetch_content())
+            result = result + attachments
+            #print(750, "bins", extension, attachments, attachments.url)
+        return result
+
+    def bin(self, extension):
+        for attachment in self.bins():
+            if attachment.mimetype.endswith(f'/{extension}'):
+                return attachment
+        """
+        x = self.bins()
+        print("not found in", x)
+        for a in x:
+            print(a, a.url, a.name, a.mimetype)
+        return self.get_attachments(extension)
+        """
 
 
 class WebAsset(object):

@@ -2709,6 +2709,9 @@ class IrQweb(models.AbstractModel):
         """
         media = css and media or None
         links = self._get_asset_links(bundle, css=css, js=js, binary=binary, debug=debug, autoprefix=autoprefix)
+        print(2712, links, binary)
+        if binary:
+            print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
         return self._links_to_nodes(links, defer_load=defer_load, lazy_load=lazy_load, media=media)
 
     def _get_asset_links(self, bundle, css=True, js=True, binary=False, debug=None, autoprefix=False):
@@ -2785,14 +2788,13 @@ class IrQweb(models.AbstractModel):
         asset_paths = self.env['ir.asset']._get_asset_paths(bundle=bundle, assets_params=assets_params)
         files = []
         external_asset = []
-        for path, full_path, _bundle, last_modified, params in asset_paths:
+        for path, full_path, _bundle, last_modified in asset_paths:
             if full_path is not EXTERNAL_ASSET:
                 files.append({
                     'url': path,
                     'filename': full_path,
                     'content': '',
                     'last_modified': last_modified,
-                    'params': params,
                 })
             else:
                 external_asset.append(path)
@@ -2809,6 +2811,7 @@ class IrQweb(models.AbstractModel):
 
     def _link_to_node(self, path, defer_load=False, lazy_load=False, media=None):
         ext = path.rsplit('.', maxsplit=1)[-1] if path else 'js'
+        print(2812, "link to node", ext)
         is_js = ext in SCRIPT_EXTENSIONS
         is_xml = ext in TEMPLATE_EXTENSIONS
         is_css = ext in STYLE_EXTENSIONS
@@ -2855,6 +2858,7 @@ class IrQweb(models.AbstractModel):
             return ('script', attributes)
 
         if is_binary:
+            print(2858, is_binary)
             # We currently only expect fonts
             attributes = {
                 'rel': 'preload',
@@ -2866,7 +2870,8 @@ class IrQweb(models.AbstractModel):
 
     def _generate_asset_links(self, bundle, css=True, js=True, binary=False, debug_assets=False, assets_params=None, rtl=False, autoprefix=False):
         asset_bundle = self._get_asset_bundle(bundle, css=css, js=js, binary=binary, debug_assets=debug_assets, rtl=rtl, assets_params=assets_params, autoprefix=autoprefix)
-        return asset_bundle.get_links()
+        print(2874, "gen asset links", binary, asset_bundle)
+        return [asset_bundle.get_links()[0]] if binary else asset_bundle.get_links()
 
     def _get_asset_link_urls(self, bundle, debug=False):
         asset_nodes = self._get_asset_nodes(bundle, js=False, debug=debug)

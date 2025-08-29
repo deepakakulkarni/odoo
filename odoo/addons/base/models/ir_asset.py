@@ -8,7 +8,6 @@ from odoo import api, fields, models, tools
 from odoo.modules import Manifest
 from odoo.tools import misc
 from odoo.tools.constants import ASSET_EXTENSIONS, EXTERNAL_ASSET, BINARY_EXTENSIONS
-from odoo.tools.json import scriptsafe as json_safe
 
 _logger = getLogger(__name__)
 
@@ -22,7 +21,6 @@ BEFORE_DIRECTIVE = 'before'
 REMOVE_DIRECTIVE = 'remove'
 REPLACE_DIRECTIVE = 'replace'
 INCLUDE_DIRECTIVE = 'include'
-PARAMS_DIRECTIVE = 'params'
 # Those are the directives used with a 'target' argument/field.
 DIRECTIVES_WITH_TARGET = [AFTER_DIRECTIVE, BEFORE_DIRECTIVE, REPLACE_DIRECTIVE]
 
@@ -87,8 +85,7 @@ class IrAsset(models.Model):
         (BEFORE_DIRECTIVE, 'Before'),
         (REMOVE_DIRECTIVE, 'Remove'),
         (REPLACE_DIRECTIVE, 'Replace'),
-        (INCLUDE_DIRECTIVE, 'Include'),
-        (PARAMS_DIRECTIVE, 'Parameters')], default=APPEND_DIRECTIVE)
+        (INCLUDE_DIRECTIVE, 'Include')], default=APPEND_DIRECTIVE)
     path = fields.Char(string='Path (or glob pattern)', required=True)
     target = fields.Char(string='Target')
     active = fields.Boolean(string='active', default=True)
@@ -213,11 +210,6 @@ class IrAsset(models.Model):
         :param target: string or None or False
         :param path_def: string
         """
-        if directive == PARAMS_DIRECTIVE:
-            # Parse JSON and put on previous path
-            params = json_safe.loads(path_def)
-            asset_paths.set_params(params)
-            return
         if directive == INCLUDE_DIRECTIVE:
             # recursively call this function for each INCLUDE_DIRECTIVE directive.
             self._fill_asset_paths(path_def, asset_paths, seen + [bundle], addons, installed, **assets_params)
@@ -396,11 +388,10 @@ class IrAsset(models.Model):
 
 
 class AssetPaths:
-    """ A list of asset paths (path, addon, bundle, last_modified, params) with efficient operations. """
+    """ A list of asset paths (path, addon, bundle, last_modified) with efficient operations. """
     def __init__(self):
         self.list = []
         self.memo = set()
-        self.last_added = None
 
     def index(self, path, bundle):
         """Returns the index of the given path in the current assets list."""
@@ -414,8 +405,7 @@ class AssetPaths:
         """Appends the given paths to the current list."""
         for path, full_path, last_modified in paths:
             if path not in self.memo:
-                self.last_added = (path, full_path, bundle, last_modified, {})
-                self.list.append(self.last_added)
+                self.list.append((path, full_path, bundle, last_modified))
                 self.memo.add(path)
 
     def insert(self, paths, bundle, index):
@@ -423,8 +413,7 @@ class AssetPaths:
         to_insert = []
         for path, full_path, last_modified in paths:
             if path not in self.memo:
-                self.last_added = (path, full_path, bundle, last_modified, {})
-                to_insert.append(self.last_added)
+                to_insert.append((path, full_path, bundle, last_modified))
                 self.memo.add(path)
         self.list[index:index] = to_insert
 
@@ -438,9 +427,6 @@ class AssetPaths:
 
         if paths_to_remove:
             self._raise_not_found([path for path, _full_path, _last_modified in paths_to_remove], bundle)
-
-    def set_params(self, params):
-        self.last_added[4].update(params)
 
     def _raise_not_found(self, path, bundle):
         raise ValueError("File(s) %s not found in bundle %s" % (path, bundle))
