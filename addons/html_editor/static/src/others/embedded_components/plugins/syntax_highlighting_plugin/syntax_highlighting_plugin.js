@@ -49,13 +49,6 @@ export class SyntaxHighlightingPlugin extends Plugin {
         clean_for_save_handlers: withSequence(0, ({ root }) => this.cleanForSave(root)),
         // Ensure focus can be preserved within the textarea:
         is_node_editable_predicates: (node) => node?.classList?.contains("o_prism_source"),
-        bypass_fix_selection_on_editable_root_predicates: ({ documentSelection }) =>
-            // If the document selection is targeting the textarea, don't
-            // change it so we can keep the focus in the textarea.
-            documentSelection.isCollapsed &&
-            this.document.activeElement?.nodeName === "TEXTAREA" &&
-            documentSelection.anchorNode?.matches?.(CODE_BLOCK_SELECTOR) &&
-            documentSelection.anchorOffset === 1,
     };
 
     setup() {
@@ -101,10 +94,11 @@ export class SyntaxHighlightingPlugin extends Plugin {
             (pre) => !pre.closest(CODE_BLOCK_SELECTOR)
         );
         for (const pre of nonEmbeddedPres) {
+            const isPreInSelection = !targetedNodes.some((node) => !pre.contains(node));
             const codeBlock = renderToElement("html_editor.EmbeddedSyntaxHighlightingBlueprint", {
                 embeddedProps: JSON.stringify({
                     initialValue: this.getPreValue(pre),
-                    autofocus: preserveFocus && !targetedNodes.some((node) => !pre.contains(node)),
+                    autofocus: preserveFocus && isPreInSelection,
                 }),
             });
             // Transfer the data from the `<pre>` element back to the embedded
@@ -113,6 +107,12 @@ export class SyntaxHighlightingPlugin extends Plugin {
                 codeBlock.dataset.languageId = pre.dataset.languageId;
             }
             pre.before(codeBlock);
+            if (isPreInSelection) {
+                // Removing the pre will make us lose the selection. The DOM
+                // would try to set it in the root, which would get corrected,
+                // preventing us from directly writing inside the textarea.
+                this.document.getSelection().removeAllRanges();
+            }
             pre.remove();
         }
     }

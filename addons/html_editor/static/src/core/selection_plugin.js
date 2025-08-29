@@ -863,13 +863,6 @@ export class SelectionPlugin extends Plugin {
         if (!isSelectionOnEditableRoot(editableSelection)) {
             return false;
         }
-        if (
-            this.getResource("bypass_fix_selection_on_editable_root_predicates").some((fn) =>
-                fn(selectionData)
-            )
-        ) {
-            return false;
-        }
         if (this.delegateTo("fix_selection_on_editable_root_overrides", editableSelection)) {
             return true;
         }
