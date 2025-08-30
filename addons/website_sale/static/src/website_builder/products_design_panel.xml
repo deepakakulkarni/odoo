@@ -84,7 +84,7 @@
                 label: panelLabel,
                 className: 'o_wsale_products_opt_layout_catalog o_wsale_products_opt_design_panel',
                 img: '/website_sale/static/src/img/products_entries_design/style_catalog_panel.svg',
-                suggestedClasses: suggestedClassesCatalogVertical + suggestedClassesCatalogSubtle + 'o_wsale_products_opt_rounded_3 o_wsale_products_opt_cc o_wsale_products_opt_cc5 o_wsale_products_opt_hover_show_description',
+                suggestedClasses: suggestedClassesCatalogVertical + suggestedClassesCatalogSubtle + 'o_wsale_products_opt_rounded_3 o_wsale_products_opt_cc o_wsale_products_opt_cc5 o_wsale_products_opt_has_description o_wsale_products_opt_hover_show_description',
                 gap: 16,
             },
             {
