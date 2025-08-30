@@ -1492,7 +1492,7 @@ class SaleOrderLine(models.Model):
                 'price_subtotal': sum(lines.mapped('price_subtotal')),
                 'price_total': sum(lines.mapped('price_total')),
             }
-            for taxes, lines in section_lines.grouped('tax_ids')
+            for taxes, lines in section_lines.grouped('tax_ids').items()
         ] or [{
             'tax_labels': [],
             'price_subtotal': 0.0,

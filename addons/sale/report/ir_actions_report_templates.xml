@@ -113,6 +113,10 @@
                         <t t-set="is_section" t-value="line.display_type == 'line_section'"/>
                         <t t-set="is_subsection" t-value="line.display_type == 'line_subsection'"/>
                         <t t-set="is_combo" t-value="line.product_type == 'combo'"/>
+                        <t t-set="base_padding" t-value="3 if current_subsection else (2 if current_section else 0)"/>
+                        <t t-set="combo_padding" t-value="1 if line.combo_item_id else 0"/>
+                        <t t-set="line_padding" t-value="str((base_padding + combo_padding) or False)"/>
+                        <t t-set="section_padding" t-value="str(2 if is_subsection else 1)"/>
 
                         <t t-if="is_section">
                             <t t-set="current_section" t-value="line"/>
@@ -131,7 +135,7 @@
                                 <td
                                     name="td_section_name"
                                     t-att-colspan="3 + (1 if display_discount else 0) + (1 if display_taxes else 0)"
-                                    t-att-class="'px-3' if is_subsection else ''"
+                                    t-att-class="'px-' + section_padding"
                                 >
                                     <span t-field="line.name">A section title</span>
                                 </td>
@@ -150,7 +154,7 @@
                                 <td
                                     name="td_note_name"
                                     colspan="99"
-                                    t-att-class="'px-5' if current_subsection else 'px-3' if current_section else ''"
+                                    t-att-class="'px-' + line_padding"
                                 >
                                     <span t-field="line.name">A note, whose content usually applies to the section or product above.</span>
                                 </td>
@@ -159,7 +163,7 @@
                                 <td
                                     name="td_combo_name"
                                     colspan="99"
-                                    t-att-class="'px-5' if current_subsection else 'px-3' if current_section else ''"
+                                    t-att-class="'px-' + str(base_padding)"
                                 >
                                     <span t-field="line.name">Combo Product</span>
                                 </td>
@@ -167,7 +171,7 @@
                             <tr t-else="" name="tr_product">
                                 <td
                                     name="td_product_name"
-                                    t-att-class="'px-5' if current_subsection else 'px-3' if current_section else ''"
+                                    t-att-class="'px-'+ line_padding"
                                 >
                                     <span t-field="line.name">Bacon Burger</span>
                                 </td>
@@ -183,6 +187,7 @@
                                     <span
                                         t-if="not line.collapse_prices"
                                         t-field="line.price_unit"
+                                        t-options="{'widget': 'monetary', 'display_currency': line.currency_id}"
                                     >
                                         25.00
                                     </span>
@@ -217,7 +222,7 @@
                                 name="tr_section_group"
                                 class="o_line_section"
                             >
-                                <td name="td_section_group__name" t-att-class="'px-3' if is_subsection else ''">
+                                <td name="td_section_group__name" t-att-class="'px-' + section_padding">
                                     <span t-field="line.name">
                                         Section Summary
                                     </span>
@@ -228,7 +233,7 @@
                                 <td name="td_section_group__priceunit" class="text-end text-nowrap">
                                     <span
                                         name="price_subtotal_section_grouped"
-                                        t-out="section_line['price_subtotal']"
+                                        t-out="section_line[price_field]"
                                         t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"
                                     >
                                         25.00
