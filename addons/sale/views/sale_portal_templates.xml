@@ -853,7 +853,7 @@
                                         </td>
                                     </tr>
                                 </t>
-                                <t t-else="">
+                                <t t-elif="is_section or (is_subsection and not current_section.collapse_composition)">
                                     <!-- Displaying the section inner content, grouped by taxes -->
                                     <tr
                                         t-foreach="line._get_grouped_section_summary()"
