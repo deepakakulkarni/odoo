@@ -358,3 +358,50 @@ class TestWorkEntry(TestWorkEntryBase):
         self.assertEqual(work_entry.duration, 1, "The duration should be 1 hour")
         self.assertEqual(one_day_entry.duration, 24.5, "Duration should be 24 hours and half an hour")
         self.assertEqual(multi_day_entry.duration, 169, "Duration should be 169 hours (7 days and one hour)")
+
+    def test_fully_flexible_employee_overlapping_leaves(self):
+        """
+        Test Fully Flexible employee with overlapping leaves doesn't cause singleton errors.
+        """
+        flexible_emp = self.env['hr.employee'].create({
+            'name': 'Flexible Employee',
+            'resource_calendar_id': False,
+        })
+
+        flexible_contract = self.env['hr.contract'].create({
+            'name': 'Flexible Contract',
+            'employee_id': flexible_emp.id,
+            'date_start': datetime(2025, 6, 1).date(),
+            'wage': 5000.0,
+            'state': 'open',
+            'work_entry_source': 'calendar',
+            'resource_calendar_id': False,
+        })
+
+        sick_leave_type = self.env['hr.work.entry.type'].search([('code', '=', 'LEAVE110')], limit=1)
+
+        self.env['resource.calendar.leaves'].create([
+            {
+                'name': 'Sick Leave',
+                'date_from': datetime(2025, 6, 25),
+                'date_to': datetime(2025, 6, 29),
+                'resource_id': flexible_emp.resource_id.id,
+                'work_entry_type_id': sick_leave_type.id,
+            },
+            {
+                'name': 'Public Holiday',
+                'date_from': datetime(2025, 6, 27),
+                'date_to': datetime(2025, 6, 27, 23, 59, 59),
+                'calendar_id': False,
+                'work_entry_type_id': self.work_entry_type_leave.id,
+            }
+        ])
+
+        # This should NOT raise singleton errors
+        work_entries = flexible_contract.generate_work_entries(
+            datetime(2025, 6, 25).date(),
+            datetime(2025, 6, 29).date()
+        )
+
+        if work_entries:
+            work_entries._check_if_error()
