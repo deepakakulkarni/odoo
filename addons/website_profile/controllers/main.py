@@ -55,6 +55,10 @@ class WebsiteProfile(http.Controller):
 
     def _prepare_user_values(self, **kwargs):
         kwargs.pop('edit_translations', None) # avoid nuking edit_translations
+
+        if request.session.get('validation_email_done') and request.env.user.karma > 0:
+            request.session['validation_email_done'] = False
+
         values = {
             'user': request.env.user,
             'is_public_user': request.website.is_public_user(),
