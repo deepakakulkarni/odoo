@@ -9,6 +9,7 @@ patch(ProductConfiguratorDialog, {
     props: {
         ...ProductConfiguratorDialog.props,
         isFrontend: { type: Boolean, optional: true },
+        img_ratio: { type: String, optional: true },
         options: {
             ...ProductConfiguratorDialog.props.options,
             shape: {
@@ -67,4 +68,7 @@ patch(ProductConfiguratorDialog.prototype, {
         return super.totalMessage(...arguments);
     },
 
+    get aspectRatioStyle() {
+        return `--wsale-product-thumb-aspect-ratio: ${this.props.img_ratio || '1/1'}`;
+    }
 });

@@ -64,4 +64,12 @@ export class ProductComparisonBottomBar extends Component {
     clearAllProducts() {
         comparisonUtils.clearComparisonProducts(this.env.bus);
     }
+
+    /**
+     * Get the aspect ratio style for product images.
+     * @return {string} The CSS variable string for aspect ratio.
+     */
+    get aspectRatioStyle() {
+        return `--wsale-product-thumb-aspect-ratio: ${this.props.img_ratio || '1/1'}`;
+    }
 }

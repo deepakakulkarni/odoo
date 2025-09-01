@@ -27,6 +27,7 @@ export class ProductComparison extends Interaction {
             ProductComparisonBottomBar,
             {
                 bus: this.bus,
+                img_ratio: this.getProductImageRatio(),
             },
         );
     }
@@ -134,6 +135,21 @@ export class ProductComparison extends Interaction {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Get the product image aspect ratio from the shop page.
+     * @return {string} The aspect ratio as a string (e.g., '16/9', '4/3', '1/1')
+     */
+    getProductImageRatio() {
+        const shopGrid = document.querySelector('#o_wsale_products_grid');
+        if (shopGrid) {
+            const ratio = getComputedStyle(shopGrid).getPropertyValue('--o-wsale-card-thumb-aspect-ratio');
+            if (ratio && ratio.trim()) {
+                return ratio.trim();
+            }
+        }
+        return '1/1';
     }
 }
 

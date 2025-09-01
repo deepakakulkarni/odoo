@@ -2,11 +2,13 @@
 <templates xml:space="preserve">
     <t t-name="sale.ProductConfiguratorDialog">
         <Dialog size="props.size" title="title" contentClass="'o_sale_product_configurator_dialog'">
-            <ProductList t-if="this.state.products.length" products="this.state.products"/>
-            <ProductList
-                t-if="this.state.optionalProducts.length"
-                products="this.state.optionalProducts"
-                areProductsOptional="true"/>
+            <div t-att-style="aspectRatioStyle">
+                <ProductList t-if="state.products.length" products="state.products"/>
+                <ProductList
+                    t-if="state.optionalProducts.length"
+                    products="state.optionalProducts"
+                    areProductsOptional="true"/>
+            </div>
             <t t-set-slot="footer">
                 <button
                     name="sale_product_configurator_confirm_button"

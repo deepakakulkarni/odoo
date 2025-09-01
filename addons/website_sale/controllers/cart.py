@@ -460,8 +460,12 @@ class Cart(PaymentPortal):
         if not lines:
             return {}
 
+        # Determine product image aspect ratio from shop settings to keep toast thumbnails consistent
+        img_ratio = order.website_id._get_product_image_ratio()
+
         return {
             'currency_id': order.currency_id.id,
+            'img_ratio': img_ratio,
             'lines': [
                 { # For the cart_notification
                     'id': line.id,

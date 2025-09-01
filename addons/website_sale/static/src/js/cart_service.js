@@ -21,6 +21,22 @@ const { DateTime } = luxon;
  */
 
 /**
+ * Get the product image aspect ratio from page CSS variables.
+ *
+ * @return {String} - The aspect ratio (e.g., '16/9', '4/3', '1/1').
+ */
+function getProductImageRatio() {
+    const shopGrid = document.querySelector('#o_wsale_products_grid');
+    if (shopGrid) {
+        const ratio = getComputedStyle(shopGrid).getPropertyValue('--o-wsale-card-thumb-aspect-ratio').trim();
+        if (ratio && ratio !== '' && ratio !== 'initial' && ratio !== 'inherit') {
+            return ratio;
+        }
+    }
+    return '1/1';
+}
+
+/**
  * Manages product addition via the {@link addToCart} function.
  *
  * This function handles the process of adding products to the cart, including:
@@ -269,6 +285,7 @@ export class CartService {
                 date: serializeDateTime(DateTime.now()),
                 edit: false,
                 isFrontend: true,
+                img_ratio: getProductImageRatio(),
                 options,
                 ...additionalData,
                 save: async (comboProductData, selectedComboItems, options) => {
@@ -333,6 +350,7 @@ export class CartService {
                 edit: false,
                 isFrontend: true,
                 selectedComboItems: [],  // optional products for combo aren't supported on ecommerce for now.
+                img_ratio: getProductImageRatio(),
                 options,
                 ...additionalData,
                 save: async (mainProduct, optionalProducts, options) => {
@@ -519,6 +537,7 @@ export class CartService {
             this.cartNotificationService.add('', {
                 lines: props.lines,
                 currency_id: props.currency_id,
+                img_ratio: props.img_ratio,
                 ...options,
             });
         }

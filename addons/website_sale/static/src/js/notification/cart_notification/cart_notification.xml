@@ -12,7 +12,8 @@
                 <AddToCartNotification
                     t-elif="this.props.lines.length"
                     lines="this.props.lines"
-                    currency_id="this.props.currency_id"/>
+                    currency_id="this.props.currency_id"
+                    img_ratio="this.props.img_ratio"/>
             </div>
         </div>
     </t>

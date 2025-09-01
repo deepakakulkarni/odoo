@@ -27,6 +27,7 @@ export class CartNotification extends Component {
             },
         },
         currency_id: {type: Number, optional: true},
+        img_ratio: {type: String, optional: true},
         className: String,
         close: Function,
         refresh: Function,

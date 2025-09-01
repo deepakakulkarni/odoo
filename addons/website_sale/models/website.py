@@ -1007,3 +1007,35 @@ class Website(models.Model):
 
     def _get_snippet_defaults(self, snippet):
         return super()._get_snippet_defaults(snippet) | const.SNIPPET_DEFAULTS.get(snippet, {})
+
+    def _get_product_image_ratio(self):
+        """Get the product image aspect ratio based on the website's design classes.
+
+        Returns:
+            str: The aspect ratio as a string (e.g., '16/9', '4/3', '1/1')
+        """
+        classes = self.shop_opt_products_design_classes or ''
+        if 'o_wsale_products_opt_thumb_16_9' in classes:
+            return '16/9'
+        elif 'o_wsale_products_opt_thumb_4_3' in classes:
+            return '4/3'
+        elif 'o_wsale_products_opt_thumb_6_5' in classes:
+            return '6/5'
+        elif 'o_wsale_products_opt_thumb_4_5' in classes:
+            return '4/5'
+        elif 'o_wsale_products_opt_thumb_2_3' in classes:
+            return '2/3'
+        else:
+            return '1/1'
+
+    def _get_product_image_ratio_height(self):
+        match self._get_product_image_ratio():
+            case '16/9':
+                return '36px'
+            case '4/3':
+                return '48px'
+            case '6/5':
+                return '53px'
+            case '4/5':
+                return '96px'
+        return '64px'

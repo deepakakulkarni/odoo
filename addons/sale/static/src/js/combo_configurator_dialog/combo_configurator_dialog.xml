@@ -6,7 +6,7 @@
             contentClass="'sale-combo-configurator-dialog'"
             bodyClass="'d-flex flex-column gap-4'"
         >
-            <div t-if="unconfigurableCombos.length" class="mb-4">
+            <div t-if="unconfigurableCombos.length" class="mb-4" t-att-style="aspectRatioStyle">
                 <span class="d-inline-block mb-3 h4">
                     Included
                 </span>
@@ -44,7 +44,7 @@
                     </div>
                 </div>
             </div>
-            <div t-foreach="configurableCombos" t-as="combo" t-key="combo.id">
+            <div t-foreach="configurableCombos" t-as="combo" t-key="combo.id" t-att-style="aspectRatioStyle">
                 <span
                     name="sale_combo_configurator_title"
                     t-attf-class="d-inline-block mb-3 h4 {{combo_index !== 0? 'mt-4' : ''}}"

@@ -8,6 +8,7 @@ patch(ComboConfiguratorDialog, {
     props: {
         ...ComboConfiguratorDialog.props,
         isFrontend: { type: Boolean, optional: true },
+        img_ratio: { type: String, optional: true },
         options: {
             ...ComboConfiguratorDialog.props.options,
             shape: {
@@ -49,4 +50,8 @@ patch(ComboConfiguratorDialog.prototype, {
         }
         return props;
     },
+
+    get aspectRatioStyle() {
+        return `--wsale-product-thumb-aspect-ratio: ${this.props.img_ratio || '1/1'}`;
+    }
 });

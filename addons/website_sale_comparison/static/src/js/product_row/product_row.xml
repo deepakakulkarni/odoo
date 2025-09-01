@@ -11,7 +11,7 @@
             >
                 <img
                     t-att-src="props.image_url"
-                    class="o_image_40_cover border rounded"
+                    class="border rounded"
                     alt="Product Image"
                 />
                 <h6 class="flex-grow-1 text-truncate">
