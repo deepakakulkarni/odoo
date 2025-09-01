@@ -671,7 +671,7 @@ class TestUi(TestPointOfSaleHttpCommon):
             'group_ids': [Command.link(self.env.ref('base.group_system').id)],
         })
         self.main_pos_config.write({
-            'is_margins_costs_accessible_to_every_user': True,
+            'use_margins_costs_accessible_to_every_user': True,
         })
         self.assertFalse(self.product_a.is_storable)
         self.main_pos_config.with_user(self.pos_admin).open_ui()
@@ -1345,7 +1345,7 @@ class TestUi(TestPointOfSaleHttpCommon):
         })
 
         self.main_pos_config.write({
-            'is_order_printer': True,
+            'use_order_printer': True,
             'printer_ids': [Command.set(self.env['pos.printer'].search([]).ids)],
         })
         self.main_pos_config.write({

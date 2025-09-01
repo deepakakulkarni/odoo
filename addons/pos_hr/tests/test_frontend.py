@@ -202,7 +202,7 @@ class TestUi(TestPosHrHttpCommon):
     def test_cost_and_margin_visibility(self):
         self.product_a.available_in_pos = True
         self.main_pos_config.write({
-            'is_margins_costs_accessible_to_every_user': True,
+            'use_margins_costs_accessible_to_every_user': True,
         })
         self.main_pos_config.with_user(self.pos_admin).open_ui()
 
