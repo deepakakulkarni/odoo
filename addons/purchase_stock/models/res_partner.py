@@ -15,6 +15,23 @@ class ResPartner(models.Model):
         "On-Time Delivery Rate", compute='_compute_on_time_rate',
         help="Over the past x days; the number of products received on time divided by the number of ordered products."\
             "x is either the System Parameter purchase_stock.on_time_delivery_days or the default 365")
+    group_rfq = fields.Selection(
+        [('none', 'Never'), ('day', 'Daily'), ('week', 'Weekly'), ('all', 'Always')],
+        string='Group RFQ', required=True, default='all', help="Define if RFQ should be grouped \
+        together based on expected arrival.\n \
+        Never: A new RFQ will be created for each new replenishment need.\n \
+        Daily: Replenishment needs will be grouped if the expected arrival is the same day\n \
+        Weekly: Replenishment needs will be grouped if the expected arrival is the same week or week day\n \
+        Always: Replenishment needs will always be grouped.")
+    group_on = fields.Selection([
+        ('1', 'Monday'),
+        ('2', 'Tuesday'),
+        ('3', 'Wednesday'),
+        ('4', 'Thursday'),
+        ('5', 'Friday'),
+        ('6', 'Saturday'),
+        ('7', 'Sunday'),
+    ], string='Week Day', required=True, default='1')
 
     @api.depends('purchase_line_ids')
     def _compute_on_time_rate(self):
