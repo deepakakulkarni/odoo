@@ -2,10 +2,21 @@
 
 from odoo import models
 from odoo.tools.float_utils import float_repr
+from odoo import api, _
+from odoo.exceptions import ValidationError
 
 
 class AccountMoveLine(models.Model):
     _inherit = "account.move.line"
+
+    @api.constrains('tax_ids')
+    def _check_single_tax_per_line(self):
+        for line in self:
+            if len(line.tax_ids) > 1:
+                raise ValidationError(_(
+                    "You cannot apply multiple tax rates to a single invoice line, "
+                    "as per Indonesian e-Faktur rules."
+                ))
 
     def _l10n_id_coretax_build_invoice_line_vals(self, vals):
         """ Fill in the vals['lines'] with some information regarding each invoice line"""
