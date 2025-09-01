@@ -47,6 +47,18 @@ export class Many2XTaxTagsAutocomplete extends Many2XAutocomplete {
         });
     }
 
+    async search(name) {
+        const records = await this.orm.searchRead(
+            this.props.resModel,
+            [...this.props.getDomain(), ["name", "ilike", name]],
+            ["id", "name"],
+        );
+        return records.map((record) => ({
+            id: record.id,
+            display_name: record.name,
+        }));
+    }
+
 }
 
 export class Many2ManyTaxTagsField extends Many2ManyTagsField {
