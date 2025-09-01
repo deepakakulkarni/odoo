@@ -75,8 +75,8 @@ class GoogleGmailMixin(models.AbstractModel):
         if not self.env.is_admin():
             raise AccessError(_('Only the administrator can link a Gmail mail server.'))
 
-        email = tools.email_normalize(self[self._email_field])
-        if not email:
+        email_normalized = tools.email_normalize(self[self._email_field])
+        if not email_normalized:
             raise UserError(_('Please enter a valid email address.'))
 
         Config = self.env['ir.config_parameter'].sudo()
@@ -92,17 +92,17 @@ class GoogleGmailMixin(models.AbstractModel):
             db_uuid = self.env['ir.config_parameter'].sudo().get_param('database.uuid')
 
             # final callback URL that will receive the token from IAP
-            callback_url = url_join(self.get_base_url(), '/google_gmail/iap_confirm')
-
-            callback_url += '?' + url_encode({
+            callback_params = url_encode({
                 'model': self._name,
                 'rec_id': self.id,
                 'csrf_token': self._get_gmail_csrf_token(),
             })
+            callback_url = url_join(self.get_base_url(), f'/google_gmail/iap_confirm?{callback_params}')
 
+            iap_url = url_join(gmail_iap_endpoint, '/iap/mail_oauth/gmail')
             try:
                 response = requests.get(
-                    url_join(gmail_iap_endpoint, '/iap/mail_oauth/gmail'),
+                    iap_url,
                     params={'db_uuid': db_uuid, 'callback_url': callback_url},
                     timeout=GMAIL_TOKEN_REQUEST_TIMEOUT)
                 response.raise_for_status()

@@ -54,7 +54,7 @@ class GoogleGmailController(http.Controller):
         return self._check_email_and_redirect_to_gmail_record(access_token, expiration, refresh_token, record_sudo)
 
     @http.route('/google_gmail/iap_confirm', type='http', auth='user')
-    def google_gmail_iap_callback(self, model, rec_id, csrf_token, access_token, refresh_token, expiration, **kwargs):
+    def google_gmail_iap_callback(self, model, rec_id, csrf_token, access_token, refresh_token, expiration):
         """Receive back the refresh token and access token from IAP.
 
         The authentication process with IAP is done in 4 steps;
