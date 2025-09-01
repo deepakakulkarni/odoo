@@ -63,7 +63,153 @@ class PosOrder(models.Model):
         return super().remove_from_ui(server_ids)
 
     def _send_notification(self, order_ids):
+<<<<<<< 1f016496f27b97e9947e755044bd9b6c63d4967b
         config_ids = order_ids.config_id
         for config in config_ids:
             config.notify_synchronisation(config.current_session_id.id, self.env.context.get('login_number', 0))
             config._notify('ORDER_STATE_CHANGED', {})
+||||||| fe2d00a8725bc59a3ffa3734d51bac6566a2a67d
+        for order in order_ids:
+            if order.access_token and order.state != 'draft':
+                self.env['bus.bus']._sendone(f'self_order-{order.access_token}', 'ORDER_STATE_CHANGED', {
+                    'access_token': order.access_token,
+                    'state': order.state
+                })
+            else:
+                self.env['bus.bus']._sendone(f'self_order-{order.access_token}', 'ORDER_CHANGED', {
+                    'order': order._export_for_self_order()
+                })
+
+    def _export_for_self_order(self) -> Dict:
+        self.ensure_one()
+
+        return {
+            "id": self.id,
+            "pos_config_id": self.config_id.id,
+            "take_away": self.take_away,
+            "pos_reference": self.pos_reference,
+            "access_token": self.access_token,
+            "table_stand_number": self.table_stand_number,
+            "state": self.state,
+            "date_order": str(self.date_order),
+            "amount_total": self.amount_total,
+            "amount_tax": self.amount_tax,
+            "lines": [
+                {
+                    "id": line.id,
+                    "price_subtotal": line.price_subtotal,
+                    "price_subtotal_incl": line.price_subtotal_incl,
+                    "product_id": line.product_id.id,
+                    "attribute_value_ids": line.attribute_value_ids.ids,
+                    "custom_attribute_value_ids": line.custom_attribute_value_ids.read(['id', 'name', 'custom_product_template_attribute_value_id', 'custom_value'], load=False),
+                    "uuid": line.uuid,
+                    "qty": line.qty,
+                    "customer_note": line.customer_note,
+                    "full_product_name": line.full_product_name,
+                }
+                for line in self.lines
+            ],
+            "payment_lines": [{
+                "name": payment.payment_method_id.name,
+                "amount": payment.amount
+            } for payment in self.payment_ids],
+            "tax_details": self._compute_tax_details(),
+        }
+
+    def get_standalone_self_order(self):
+        orders = self.env['pos.order'].search([
+            *self.env["pos.order"]._check_company_domain(self.env.company),
+            ('state', '=', 'draft'),
+            '|', ('pos_reference', 'ilike', 'Kiosk'),
+            ('pos_reference', 'ilike', 'Self-Order'),
+            ('table_id', '=', False),
+        ])
+        return orders
+
+    @api.model
+    def _get_shared_orders(self, config_id):
+        orders = super()._get_shared_orders(config_id)
+        self_orders = self.get_standalone_self_order()
+        return orders | self_orders
+
+    @api.model
+    def export_for_ui_table_draft(self, table_ids):
+        orders = super().export_for_ui_table_draft(table_ids)
+        self_orders = self.get_standalone_self_order().export_for_ui()
+        return orders + self_orders
+=======
+        for order in order_ids:
+            if order.access_token and order.state != 'draft':
+                self.env['bus.bus']._sendone(f'self_order-{order.access_token}', 'ORDER_STATE_CHANGED', {
+                    'access_token': order.access_token,
+                    'state': order.state
+                })
+            else:
+                self.env['bus.bus']._sendone(f'self_order-{order.access_token}', 'ORDER_CHANGED', {
+                    'order': order._export_for_self_order()
+                })
+
+    def _export_for_self_order(self) -> Dict:
+        self.ensure_one()
+
+        return {
+            "id": self.id,
+            "pos_config_id": self.config_id.id,
+            "take_away": self.take_away,
+            "pos_reference": self.pos_reference,
+            "access_token": self.access_token,
+            "table_stand_number": self.table_stand_number,
+            "state": self.state,
+            "date_order": str(self.date_order),
+            "amount_total": self.amount_total,
+            "amount_tax": self.amount_tax,
+            "lines": [
+                {
+                    "id": line.id,
+                    "price_subtotal": line.price_subtotal,
+                    "price_subtotal_incl": line.price_subtotal_incl,
+                    "product_id": line.product_id.id,
+                    "attribute_value_ids": line.attribute_value_ids.ids,
+                    "custom_attribute_value_ids": line.custom_attribute_value_ids.read(['id', 'name', 'custom_product_template_attribute_value_id', 'custom_value'], load=False),
+                    "uuid": line.uuid,
+                    "qty": line.qty,
+                    "customer_note": line.customer_note,
+                    "full_product_name": line.full_product_name,
+                }
+                for line in self.lines
+            ],
+            "payment_lines": [{
+                "name": payment.payment_method_id.name,
+                "amount": payment.amount
+            } for payment in self.payment_ids],
+            "tax_details": self._compute_tax_details(),
+        }
+
+    def get_standalone_self_order(self):
+        orders = self.env['pos.order'].search([
+            *self.env["pos.order"]._check_company_domain(self.env.company),
+            ('state', '=', 'draft'),
+            '|', ('pos_reference', 'ilike', 'Kiosk'),
+            ('pos_reference', 'ilike', 'Self-Order'),
+            ('table_id', '=', False),
+        ])
+        return orders
+
+    @api.model
+    def _get_shared_orders(self, config_id):
+        orders = super()._get_shared_orders(config_id)
+        self_orders = self.get_standalone_self_order()
+        return orders | self_orders
+
+    @api.model
+    def export_for_ui_table_draft(self, table_ids):
+        orders = super().export_for_ui_table_draft(table_ids)
+        self_orders = self.get_standalone_self_order().export_for_ui()
+        return orders + self_orders
+
+    def _export_for_ui(self, order):
+        order_for_ui = super()._export_for_ui(order)
+        if order_for_ui and order.table_stand_number:
+            order_for_ui['table_stand_number'] = order.table_stand_number
+        return order_for_ui
+>>>>>>> 8d354766cc45948d1a48669487dda3a6d61542c5
