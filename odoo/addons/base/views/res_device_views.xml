@@ -10,7 +10,7 @@
                     <group>
                         <group>
                             <field name="user_id"/>
-                            <field name="display_name" string="Name"/>
+                            <field name="user_agent"/>
                             <field name="ip_address" string="Last IP Address"/>
                         </group>
                         <group>
@@ -32,9 +32,15 @@
                 <list default_order="last_activity desc">
                     <field name="user_id"/>
                     <field name="display_name" string="Name"/>
+                    <field name="user_agent"/>
                     <field name="ip_address"/>
                     <field name="first_activity"/>
                     <field name="last_activity"/>
+                    <field name="platform" optional="hidden"/>
+                    <field name="browser" optional="hidden"/>
+                    <field name="browser_version" optional="hidden"/>
+                    <field name="browser_language" optional="hidden"/>
+                    <field name="device_type" optional="hidden"/>
                     <field name="country" optional="hidden"/>
                     <field name="city" optional="hidden"/>
                     <button type="object" name="revoke" string="Revoke" class="btn btn-secondary"/>
