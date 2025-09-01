@@ -66,6 +66,8 @@
                         <group class="o_label_nowrap">
                             <field name="active" invisible="1"/>
                             <field name="description" placeholder="Topics discussed in this group..." readonly="not is_editable"/>
+                            <field name="gito_user" widget="many2one_avatar_user"/>
+                            <field name="gito_partner" widget="many2one_avatar_user"/>
                         </group>
                         <notebook>
                             <page string="Privacy" name="privacy">
