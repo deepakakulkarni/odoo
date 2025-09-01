@@ -3,7 +3,9 @@
 
 <t t-name="web.CustomColorPicker">
     <div class="o_colorpicker_widget" t-ref="el" t-on-click="onClick" t-on-keydown="onKeydown" >
-        <div class="d-flex justify-content-between align-items-stretch mb-2">
+        <div class="o_custom_pickers_container d-flex justify-content-between align-items-stretch mb-2"
+             t-on-focusout="onCustomPickerFocusout"
+             t-on-pointerleave="onCustomPickerPointerLeave">
             <div t-ref="colorPickerArea"
                     role="application"
                     aria-label="Saturation and brightness color picker."
