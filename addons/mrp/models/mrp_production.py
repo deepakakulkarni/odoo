@@ -1108,6 +1108,8 @@ class MrpProduction(models.Model):
         for production in self:
             if production.bom_id:
                 production._link_bom(production.bom_id)
+            if production.is_planned:
+                production._plan_workorders(replan=True)
         self.is_outdated_bom = False
 
     def _get_bom_values(self, ratio=1):

@@ -3405,6 +3405,72 @@ class TestMrpOrder(TestMrpCommon):
         self.assertEqual(op_1.date_start, datetime(2022, 10, 20, 12))
         self.assertTrue(op_2.show_json_popover)
 
+    @freeze_time('2025-10-01 13:00')
+    def test_replan_mo_after_updating_bom(self):
+        """
+            When BoM operation duration changes, clicking Update BoM in MO should update the MO workorder planning accordingly.
+        """
+        workcenter_1 = self.env['mrp.workcenter'].create({
+            'name': 'wc1',
+            'time_start': 0,
+            'time_stop': 0,
+            'time_efficiency': 100,
+        })
+        workcenter_2 = self.env['mrp.workcenter'].create({
+            'name': 'wc2',
+            'time_start': 0,
+            'time_stop': 0,
+            'time_efficiency': 100,
+        })
+        # BoM with 2 operations of 30 minutes each
+        bom = self.env['mrp.bom'].create({
+            'product_id': self.product_6.id,
+            'product_tmpl_id': self.product_6.product_tmpl_id.id,
+            'ready_to_produce': 'asap',
+            'consumption': 'flexible',
+            'product_qty': 1.0,
+            'operation_ids': [
+                Command.create({
+                    'name': 'Cutting Machine',
+                    'workcenter_id': workcenter_1.id,
+                    'time_cycle_manual': 30,
+                    'sequence': 1,
+                }),
+                Command.create({
+                    'name': 'Weld Machine',
+                    'workcenter_id': workcenter_2.id,
+                    'time_cycle_manual': 30,
+                    'sequence': 2,
+                }),
+            ],
+            'type': 'normal',
+            'bom_line_ids': [
+                    Command.create({'product_id': self.product_2.id, 'product_qty': 1}),
+                ]
+        })
+        # Create MO
+        mo_form = Form(self.env['mrp.production'])
+        mo_form.product_id = self.product_6
+        mo_form.bom_id = bom
+        mo_form.product_qty = 1
+        mo = mo_form.save()
+
+        mo.action_confirm()
+        mo.button_plan()
+
+        self.assertEqual(mo.workorder_ids[0].date_start, datetime(2025, 10, 1, 13, 0))
+        self.assertEqual(mo.workorder_ids[1].date_start, datetime(2025, 10, 1, 13, 30))
+
+        # Update BoM: make Cutting Machine operation longer (60 minutes instead of 30)
+        bom.operation_ids.filtered(lambda op: op.name == "Cutting Machine").write({'time_cycle': 60, 'time_cycle_manual': 60})
+
+        # Update BoM in MO
+        mo.action_update_bom()
+
+        # Now Weld Machine should start later due to increased duration of Cutting Machine
+        self.assertEqual(mo.workorder_ids[0].date_start, datetime(2025, 10, 1, 13, 0))
+        self.assertEqual(mo.workorder_ids[1].date_start, datetime(2025, 10, 1, 14, 0))
+
     @freeze_time('2023-03-01 12:00')
     def test_planning_cancelled_workorder(self):
         """Test when plan start time for workorders, cancelled workorders won't be taken into account.
