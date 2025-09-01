@@ -600,7 +600,7 @@ class TestPersonalServer(MailCommon):
 
         partners = self.env['res.partner'].create([
             {'name': f'Partner {i}', 'email': f'partner_{i}@test.com'}
-            for i in range(42)
+            for i in range(16)
         ])
         with self.mock_datetime_and_now("2025-01-01 20:30:23"):
             mail = self.env["mail.mail"].with_user(self.user_employee).sudo().create({
@@ -614,12 +614,13 @@ class TestPersonalServer(MailCommon):
         with self.mock_smtplib_connection(), self.mock_datetime_and_now("2025-01-01 20:31:23"):
             self.env['mail.mail'].process_email_queue()
 
+        self.assertEqual(self.mail_server_1.owner_limit_count, TEST_LIMIT)
         mails = self.env["mail.mail"].search([('mail_message_id', '=', mail.mail_message_id.id)])
-        self.assertEqual(len(mails), 42)
+        self.assertEqual(len(mails), 2)
 
         # Only one mail preserved the email_to
         email_to = mails.mapped('email_to')
-        self.assertEqual(email_to.count(False), 41)
+        self.assertEqual(email_to.count(False), 1)
         self.assertEqual(email_to.count('target@test.com'), 1)
 
         # Should preserve the header
@@ -627,11 +628,91 @@ class TestPersonalServer(MailCommon):
         self.assertIn("test header", mails[0].headers)
 
         states = mails.mapped('state')
-        self.assertEqual(states.count('sent'), TEST_LIMIT)
-        self.assertEqual(states.count('outgoing'), 37)
+        self.assertEqual(states.count('sent'), 1)
+        self.assertEqual(states.count('outgoing'), 1)
+        outgoing = mails[0]
+        self.assertFalse(outgoing.email_to)
+        self.assertEqual(outgoing.state, 'outgoing')
+        self.assertEqual(outgoing.create_uid, self.user_employee)
+        self.assertEqual(len(outgoing.recipient_ids), 16 - TEST_LIMIT)
 
-        self.assertEqual(mails.create_uid, self.user_employee)
-        self.assertTrue(all(len(m.recipient_ids) == 1 for m in mails))
+        # Re-send the same minute, nothing change
+        with self.mock_smtplib_connection(), self.mock_datetime_and_now("2025-01-01 20:31:33"):
+            self.env['mail.mail'].process_email_queue()
+        self.assertEqual(self.mail_server_1.owner_limit_count, TEST_LIMIT)
+        mails = self.env["mail.mail"].search([('mail_message_id', '=', mail.mail_message_id.id)])
+        self.assertEqual(len(mails), 2)
+        self.assertEqual(outgoing.state, 'outgoing')
+        self.assertEqual(outgoing.create_uid, self.user_employee)
+        self.assertEqual(len(outgoing.recipient_ids), 16 - TEST_LIMIT)
+
+        # Re-send one minute later
+        with self.mock_smtplib_connection(), self.mock_datetime_and_now("2025-01-01 20:32:27"):
+            self.env['mail.mail'].process_email_queue()
+        self.assertEqual(self.mail_server_1.owner_limit_count, TEST_LIMIT)
+        mails = self.env["mail.mail"].search([('mail_message_id', '=', mail.mail_message_id.id)])
+        states = mails.mapped('state')
+        self.assertEqual(states.count('sent'), 2)
+        self.assertEqual(states.count('outgoing'), 1)
+        outgoing = mails[0]
+        self.assertFalse(outgoing.email_to)
+        self.assertEqual(outgoing.state, 'outgoing')
+        self.assertEqual(outgoing.create_uid, self.user_employee)
+        self.assertEqual(len(outgoing.recipient_ids), 16 - 2 * TEST_LIMIT)
+
+        # The user re-send emails, while some emails are still in the queue
+        # We have now 2 mails with many recipients to process in the queue
+        with self.mock_datetime_and_now("2025-01-01 20:32:29"):
+            other_mail = self.env["mail.mail"].with_user(self.user_employee).sudo().create({
+                'state': 'outgoing',
+                'email_to': 'target@test.com',
+                'email_from': self.user_employee.email,
+                'recipient_ids': partners[:7].ids,
+                'headers': '{"test": "test header"}',
+            })
+
+        with self.mock_smtplib_connection(), self.mock_datetime_and_now("2025-01-01 20:37:29"):
+            self.env['mail.mail'].process_email_queue()
+        self.assertEqual(self.mail_server_1.owner_limit_count, TEST_LIMIT)
+        self.assertEqual(other_mail.state, 'outgoing')
+        mails = self.env["mail.mail"].search([('mail_message_id', 'in', (mail.mail_message_id.id, other_mail.mail_message_id.id))])
+        states = mails.mapped('state')
+        self.assertEqual(states.count('sent'), 3)
+        self.assertEqual(states.count('outgoing'), 2)
+        outgoing_1 = mails[0]
+        self.assertFalse(outgoing_1.email_to)
+        self.assertEqual(outgoing_1.state, 'outgoing')
+        self.assertEqual(outgoing_1.create_uid, self.user_employee)
+        self.assertEqual(len(outgoing_1.recipient_ids), 16 - 3 * TEST_LIMIT)  # 1 recipient left
+
+        outgoing_2 = mails[1]
+        self.assertEqual(outgoing_2.email_to, 'target@test.com')
+        self.assertEqual(outgoing_2.state, 'outgoing')
+        self.assertEqual(outgoing_2.create_uid, self.user_employee)
+        self.assertEqual(len(outgoing_2.recipient_ids), 7)
+
+        # The next CRON will send all remaining emails of the first mail (1), and 4 mails for the second one
+        # and schedule the 3 last (7 recipients - 3 sent)
+        with self.mock_smtplib_connection(), self.mock_datetime_and_now("2025-01-01 20:39:29"):
+            self.env['mail.mail'].process_email_queue()
+        self.assertEqual(self.mail_server_1.owner_limit_count, TEST_LIMIT)
+        mails = self.env["mail.mail"].search([('mail_message_id', 'in', (mail.mail_message_id.id, other_mail.mail_message_id.id))])
+        states = mails.mapped('state')
+        self.assertEqual(states.count('sent'), 5)
+        self.assertEqual(states.count('outgoing'), 1)
+
+        outgoing = mails[0]
+        self.assertFalse(outgoing.email_to)
+        self.assertEqual(outgoing.state, 'outgoing')
+        self.assertEqual(outgoing.create_uid, self.user_employee)
+        self.assertEqual(len(outgoing.recipient_ids), 3)
+
+        # Send the last email
+        with self.mock_smtplib_connection(), self.mock_datetime_and_now("2025-01-01 20:42:29"):
+            self.env['mail.mail'].process_email_queue()
+        self.assertEqual(self.mail_server_1.owner_limit_count, 3)
+        mails = self.env["mail.mail"].search([('mail_message_id', 'in', (mail.mail_message_id.id, other_mail.mail_message_id.id))])
+        self.assertEqual(set(mails.mapped('state')), {'sent'})
 
     @contextmanager
     def assert_scheduled(self, mails, sent_count, processed_count, now):

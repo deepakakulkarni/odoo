@@ -582,38 +582,6 @@ class MailMail(models.Model):
         if not mail_server or not mail_server.owner_user_id:
             return self
 
-        # Send the oldest mails in priority if the CRON is late
-        mails = self.browse()
-        notifs = self.env['mail.notification'].sudo().search([
-            ('notification_type', '=', 'email'),
-            ('mail_mail_id', 'in', self.ids),
-            ('notification_status', 'not in', ('sent', 'canceled'))
-        ])
-        for mail in self.sorted(lambda k: (k.create_date, k.id)):
-            if len(mail.recipient_ids) > 1:
-                # Because we split for each recipient, if we want to
-                # respect the limit we have to create new mails
-                # (the first one keep the email_to and the email_cc
-                # so it might send 2 emails instead of 1,
-                # see `_prepare_outgoing_list`)
-                recipient_ids = mail.recipient_ids
-                mail.recipient_ids = recipient_ids[:1]
-                mails |= mail
-
-                for recipient in recipient_ids[1:]:
-                    new_mail = mail.with_user(mail.create_uid).sudo().copy({
-                        'email_cc': False,
-                        'email_to': False,
-                        'headers': mail.headers,
-                        'mail_message_id': mail.mail_message_id.id,
-                        'recipient_ids': recipient.ids,
-                    })
-                    mails |= new_mail
-                    notifs.filtered(lambda n: n.mail_mail_id == mail and n.res_partner_id == recipient).mail_mail_id = new_mail
-
-            else:
-                mails |= mail
-
         MAX_SEND = mail_server._get_personal_mail_servers_limit()
 
         current_minute = int(fields.Datetime.now().timestamp()) // 60
@@ -624,34 +592,60 @@ class MailMail(models.Model):
 
         if server_limit_minute < current_minute:
             # Server limit is old, we can send up to the limit
-            allowed_count = MAX_SEND
             server_limit_minute = current_minute
-            to_send = mails[:allowed_count]
             mail_server.owner_limit_time = fields.Datetime.now()
-            mail_server.owner_limit_count = len(to_send)
+            mail_server.owner_limit_count = 0
 
-        elif server_limit_minute == current_minute:
-            # Some slots are still available for the current time
-            allowed_count = MAX_SEND - mail_server.owner_limit_count
-            to_send = mails[:allowed_count]
-            mail_server.owner_limit_count += len(to_send)
-
-        else:
+        elif server_limit_minute != current_minute:
             # Should not happen except if we manually write on the field
-            to_send = mails[:MAX_SEND]
             mail_server.owner_limit_time = fields.Datetime.now()
-            mail_server.owner_limit_count = len(to_send)
+            mail_server.owner_limit_count = 0
             _logger.error("Mail: invalid owner_limit_time")
 
+        # Send the oldest mails in priority if the CRON is late
+        to_send = self.browse()
+        to_delay = self.browse()
+        notifs = self.env['mail.notification'].sudo().search([
+            ('notification_type', '=', 'email'),
+            ('mail_mail_id', 'in', self.ids),
+            ('notification_status', 'not in', ('sent', 'canceled'))
+        ])
+        for mail in self.sorted(lambda k: (k.date or k.create_date, k.create_date, k.id)):
+            if mail_server.owner_limit_count >= MAX_SEND:
+                to_delay |= mail
+            elif mail_server.owner_limit_count + (len(mail.recipient_ids) or 1) > MAX_SEND:
+                # Because we split for each recipient, if we want to
+                # respect the limit we have to create new mails
+                # (the first one keep the email_to and the email_cc
+                # so it might send 2 emails instead of 1,
+                # see `_prepare_outgoing_list`)
+                to_keep = MAX_SEND - mail_server.owner_limit_count
+                recipient_ids = mail.recipient_ids
+                mail.recipient_ids = recipient_ids[:to_keep]
+                to_send |= mail
+                mail_server.owner_limit_count += to_keep or 1
+
+                new_mail = mail.with_user(mail.create_uid).sudo().copy({
+                    'email_cc': False,
+                    'email_to': False,
+                    'headers': mail.headers,
+                    'mail_message_id': mail.mail_message_id.id,
+                    'recipient_ids': recipient_ids[to_keep:].ids,
+                })
+                notifs.filtered(lambda n: n.mail_mail_id == mail and n.res_partner_id in recipient_ids[to_keep:]).mail_mail_id = new_mail
+                to_delay |= new_mail
+            else:
+                to_send |= mail
+                mail_server.owner_limit_count += len(mail.recipient_ids) or 1
+
         # Delay if necessary
-        to_delay = mails - to_send
         if to_delay:
             owner_limit_count = mail_server.owner_limit_count
             for mail in to_delay:
                 if owner_limit_count < MAX_SEND:
-                    owner_limit_count += 1
+                    owner_limit_count += len(mail.recipient_ids) or 1
                 else:
-                    owner_limit_count = 1
+                    owner_limit_count = len(mail.recipient_ids) or 1
                     server_limit_minute += 1
 
                 mail.scheduled_date = datetime.datetime.utcnow() \
