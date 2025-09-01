@@ -2741,7 +2741,7 @@ class AccountMove(models.Model):
         grouped_lines = defaultdict(lambda: self.env['account.move.line'])
         for line in self.line_ids:
             if (
-                line.section_line_id.id == selected_section_id
+                line.get_parent_section_line().id == selected_section_id
                 and line.display_type == 'product'
                 and line.product_id.id in product_ids
             ):
@@ -2768,7 +2768,9 @@ class AccountMove(models.Model):
         """
         move_line = self.line_ids.filtered_domain([
             ('product_id', '=', product_id),
-            ('section_line_id', '=', selected_section_id),
+            '|',
+            ('id', 'child_of', selected_section_id),
+            ('parent_id', '=', False),
         ])
         if move_line:
             if quantity != 0:
@@ -4276,6 +4278,9 @@ class AccountMove(models.Model):
 
     @api.onchange('invoice_line_ids')
     def _onchange_quick_edit_line_ids(self):
+        self.invoice_line_ids._conditional_add_to_compute('parent_id', lambda line: (
+            line.display_type in ('line_section', 'line_subsection', 'line_note', 'product')
+        ))
         quick_encode_suggestion = self.env.context.get('quick_encoding_vals')
         if (
             not self.quick_edit_total_amount

@@ -1,4 +1,3 @@
-# Part of Odoo. See LICENSE file for full copyright and licensing details.
 from datetime import datetime, time
 from dateutil.relativedelta import relativedelta
 from pytz import UTC
@@ -87,11 +86,24 @@ class PurchaseOrderLine(models.Model):
     product_template_attribute_value_ids = fields.Many2many(related='product_id.product_template_attribute_value_ids', readonly=True)
     product_no_variant_attribute_value_ids = fields.Many2many('product.template.attribute.value', string='Product attribute values that do not create variants', ondelete='restrict')
     purchase_line_warn_msg = fields.Text(related='product_id.purchase_line_warn_msg')
-    section_line_id = fields.Many2one(
-        comodel_name='purchase.order.line',
-        compute='_compute_section_line_id',
-        store=True,
+    collapse_composition = fields.Boolean(
+        string="Hide Composition",
+        help="If checked, the lines below this section will not be displayed in reports and portal.",
+        compute="_compute_section_visibility_fields", store=True, readonly=False, precompute=True,
     )
+    collapse_prices = fields.Boolean(
+        string="Hide Prices",
+        help="If checked, the prices of the lines below this section will not be displayed in reports and portal.",
+        compute="_compute_section_visibility_fields", store=True, readonly=False, precompute=True,
+    )
+    parent_id = fields.Many2one(
+        'purchase.order.line',
+        string="Parent Section Line",
+        compute='_compute_parent_id',
+        index='btree_not_null',
+        copy=False, store=True, precompute=True, readonly=False,
+    )
+    child_ids = fields.One2many(comodel_name='purchase.order.line', inverse_name='parent_id')
     technical_price_unit = fields.Float(help="Technical field for price computation")
 
     @api.depends('product_qty', 'price_unit', 'tax_ids', 'discount')
@@ -401,16 +413,35 @@ class PurchaseOrderLine(models.Model):
             price_unit *= self.product_id.uom_id.factor / self.product_uom_id.factor
         return price_unit
 
-    @api.depends('order_id.order_line.sequence')
-    def _compute_section_line_id(self):
-        for order, lines in self.grouped('order_id').items():
-            current_section_line = False
+    @api.depends('order_id')
+    def _compute_parent_id(self):
+        for lines in self.grouped('order_id').values():
+            last_section = False
+            last_sub = False
             for line in lines.sorted('sequence'):
                 if line.display_type == 'line_section':
-                    current_section_line = line
-                    line.section_line_id = False
+                    last_section = line
+                    line.parent_id = False
+                    last_sub = False
+                elif line.display_type == 'line_subsection':
+                    line.parent_id = last_section
+                    last_sub = line
                 else:
-                    line.section_line_id = current_section_line
+                    line.parent_id = last_sub or last_section or False
+
+    @api.depends('order_id.order_line.parent_id')
+    def _compute_section_visibility_fields(self):
+        for order in self.grouped('order_id'):
+            for line in order.order_line.sorted('sequence'):
+                if line.display_type == 'line_section':
+                    continue
+
+                if line.display_type == 'line_subsection':
+                    line.collapse_prices = line.collapse_prices or line.parent_id.collapse_prices
+                    line.collapse_composition = line.collapse_composition or line.parent_id.collapse_composition
+                else:
+                    line.collapse_prices = line.parent_id.collapse_prices
+                    line.collapse_composition = line.parent_id.collapse_composition
 
     def action_add_from_catalog(self):
         order = self.env['purchase.order'].browse(self.env.context.get('order_id'))
@@ -628,3 +659,18 @@ class PurchaseOrderLine(models.Model):
             "order_id": self.order_id,
             "force_uom": True,
         }
+
+    def get_parent_section_line(self):
+        if not self.display_type and self.parent_id.display_type == 'line_subsection':
+            return self.parent_id.parent_id
+
+        return self.parent_id
+
+    def _conditional_add_to_compute(self, fname, condition):
+        field = self._fields[fname]
+        to_reset = self.filtered(lambda line:
+            condition(line)
+            and not self.env.is_protected(field, line)
+        )
+        to_reset.invalidate_recordset([fname])
+        self.env.add_to_compute(field, to_reset)
