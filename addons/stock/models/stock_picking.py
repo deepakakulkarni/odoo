@@ -1436,7 +1436,15 @@ class StockPicking(models.Model):
         moves = self.move_ids.filtered(lambda m: m.state not in ('done', 'cancel') and m.quantity != 0)
         backorder_moves = moves._create_backorder()
         backorder_moves += self.move_ids.filtered(lambda m: m.quantity == 0)
-        self._create_backorder(backorder_moves=backorder_moves)
+        backorder = self._create_backorder(backorder_moves=backorder_moves)
+
+        return {
+            "name": self.env._("Splitted Backorder"),
+            "type": "ir.actions.act_window",
+            "res_model": "stock.picking",
+            "view_mode": "form",
+            "res_id": backorder.id,
+        }
 
     def _pre_action_done_hook(self):
         for picking in self:
@@ -1555,7 +1563,10 @@ class StockPicking(models.Model):
                 backorders |= backorder_picking
                 backorder_picking.user_id = False
                 picking.message_post(
-                    body=_('The backorder %s has been created.', backorder_picking._get_html_link())
+                    body=self.env._('The backorder %s has been created.', backorder_picking._get_html_link())
+                )
+                backorders.message_post(
+                    body=self.env._('Splitted From %s.', picking._get_html_link())
                 )
                 if backorder_picking.picking_type_id.reservation_method == 'at_confirm':
                     bo_to_assign |= backorder_picking
