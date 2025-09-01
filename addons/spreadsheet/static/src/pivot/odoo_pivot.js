@@ -439,7 +439,9 @@ export class OdooPivot {
      * @returns {{ value: string | number | boolean, label: string }[]}
      */
     getPossibleFieldValues(dimension) {
-        this.assertIsValid();
+        if (this.assertIsValid({ throwOnError: false })) {
+            return [];
+        }
         return this.model.getPossibleFieldValues(dimension);
     }
 
