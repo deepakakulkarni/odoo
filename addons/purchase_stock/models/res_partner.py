@@ -15,6 +15,27 @@ class ResPartner(models.Model):
         "On-Time Delivery Rate", compute='_compute_on_time_rate',
         help="Over the past x days; the number of products received on time divided by the number of ordered products."\
             "x is either the System Parameter purchase_stock.on_time_delivery_days or the default 365")
+    suggest_based_on = fields.Char(compute='_compute_suggest_defaults', store=False)
+    suggest_days = fields.Float(compute='_compute_suggest_defaults', store=False)
+    suggest_percent = fields.Integer(compute='_compute_suggest_defaults', store=False)
+
+    @api.depends('purchase_line_ids')
+    def _compute_suggest_defaults(self):
+        """ Retrieves partner saved suggest values from DB, with default fallback"""
+        suggest_fields_defaults = [('suggest_based_on', 'last_30_days'), ('suggest_days', 7), ('suggest_percent', 100)]
+        IrDefault = self.env['ir.default'].sudo()
+        cid = self.env.company.id
+        for partner in self:
+            condition = f'id={partner.id}'
+            for (field, default) in suggest_fields_defaults:
+                self[field] = IrDefault._get('res.partner', field, company_id=cid, condition=condition) or default
+
+    def _save_suggest_values(self, suggest_vals):
+        self.ensure_one()
+        cid = self.env.company.id
+        condition = f'id={self.id}'
+        for field in ['suggest_based_on', 'suggest_days', 'suggest_percent']:
+            self.env['ir.default'].set('res.partner', field, suggest_vals[field], company_id=cid, condition=condition)
 
     @api.depends('purchase_line_ids')
     def _compute_on_time_rate(self):
