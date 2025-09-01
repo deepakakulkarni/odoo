@@ -6,6 +6,7 @@ import {
     registerWebsitePreviewTour,
 } from '@website/js/tours/tour_utils';
 
+const breadcrumb = { id: "o_page_breadcrumb", name: "Breadcrumb" };
 
 registerWebsitePreviewTour('website_page_options', {
     url: '/',
@@ -104,3 +105,99 @@ registerWebsitePreviewTour('website_page_options', {
         trigger: ':iframe #wrapwrap:has(.o_footer.d-none.o_snippet_invisible)',
     },
 ]);
+
+registerWebsitePreviewTour(
+    "website_page_breadcrumb",
+    {
+        url: "/contactus",
+        edition: false,
+    },
+    () => [
+        {
+            content: "Check Contact Us page is open",
+            trigger: ":iframe html[data-view-xmlid='website.contactus']",
+        },
+        {
+            content: "Click on Site Menu",
+            trigger: "button[data-menu-xmlid='website.menu_site']",
+            run: "click",
+        },
+        {
+            content: "Click on Properties",
+            trigger: "a[data-menu-xmlid='website.menu_page_properties']",
+            run: "click",
+        },
+        {
+            content: "Enable Parent Page Option",
+            trigger: "div[name='has_parent_page'] input",
+            run: "click",
+        },
+        {
+            content: "Save the changes",
+            trigger: "button.o_form_button_save",
+            run: "click",
+        },
+        {
+            content: "Check Breadcrumb is visible",
+            trigger: ":iframe div[data-name='Breadcrumb']",
+        },
+        ...clickOnEditAndWaitEditMode(),
+        ...clickOnSnippet(breadcrumb),
+        ...changeOptionInPopover("Breadcrumb", "Breadcrumb Position", "Over the content"),
+        ...clickOnSave(),
+        {
+            content: "Check breadcrumb is overlay",
+            trigger: ":iframe main.o_breadcrumb_overlay",
+        },
+        ...clickOnEditAndWaitEditMode(),
+        ...clickOnSnippet(breadcrumb),
+        {
+            content: "Open the background color picker for breadcrumb",
+            trigger:
+                "div[data-container-title='Breadcrumb'] .hb-row-sublevel-2[data-label='Background'] button",
+            run: "click",
+        },
+        {
+            content: "Select the color black 600",
+            trigger: ".popover button[data-color='600']",
+            run: "click",
+        },
+        ...clickOnSave(),
+        {
+            content: "Check breadcrumb background color is black 600",
+            trigger: ":iframe .o_page_breadcrumb.bg-600",
+        },
+        ...clickOnEditAndWaitEditMode(),
+        ...clickOnSnippet(breadcrumb),
+        {
+            content: "Open the text color picker for breadcrumb",
+            trigger:
+                "div[data-container-title='Breadcrumb'] .hb-row-sublevel-2[data-label='Text Color'] button",
+            run: "click",
+        },
+        {
+            content: "Select the color red",
+            trigger: ".popover button[data-color='#FF0000']",
+            run: "click",
+        },
+        ...clickOnSave(),
+        {
+            content: "Check breadcrumb text color is red",
+            trigger: ':iframe .o_page_breadcrumb[style*="color: #ff0000;"]',
+        },
+        ...clickOnEditAndWaitEditMode(),
+        ...clickOnSnippet(breadcrumb),
+        ...changeOptionInPopover("Breadcrumb", "Breadcrumb Position", "Hidden"),
+        ...clickOnSave(),
+        {
+            content: "Check that the breadcrumb is hidden",
+            trigger: ":iframe main:has(div.o_page_breadcrumb.d-none.o_snippet_invisible)",
+        },
+        ...clickOnEditAndWaitEditMode(),
+        {
+            content: "Click on 'breadcrumb' in the invisible elements list",
+            trigger: ".o_we_invisible_el_panel .o_we_invisible_entry",
+            run: "click",
+        },
+    ]
+);
