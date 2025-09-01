@@ -26,6 +26,7 @@ class ProjectTaskType(models.Model):
         default=lambda self: self._get_default_project_ids(),
         help="Projects in which this stage is present. If you follow a similar workflow in several projects,"
             " you can share this stage among them and get consolidated information this way.")
+    project_template_ids = fields.Many2many('project.project.template', string='Project Templates')
     mail_template_id = fields.Many2one(
         'mail.template',
         string='Email Template',

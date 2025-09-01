@@ -16,11 +16,19 @@ class ProjectMilestone(models.Model):
     _order = 'sequence, deadline, is_reached desc, name'
 
     def _get_default_project_id(self):
-        return self.env.context.get('default_project_id') or self.env.context.get('active_id')
+        return self.env.context.get('default_project_id') or (
+        self.env.context.get('active_id') if self.env.context.get('active_model') == 'project.project' else None
+    )
+
+    def _get_default_project_template_id(self):
+        return self.env.context.get('default_project_template_id') or (
+        self.env.context.get('active_id') if self.env.context.get('active_model') == 'project.project.template' else None
+    )
 
     name = fields.Char(required=True)
     sequence = fields.Integer('Sequence', default=10)
-    project_id = fields.Many2one('project.project', required=True, default=_get_default_project_id, domain=[('is_template', '=', False)], index=True, ondelete='cascade')
+    project_id = fields.Many2one('project.project', default=_get_default_project_id, index=True, ondelete='cascade')
+    project_template_id = fields.Many2one('project.project.template', default=_get_default_project_template_id, index=True, ondelete='cascade')
     deadline = fields.Date(tracking=True, copy=False)
     is_reached = fields.Boolean(string="Reached", default=False, copy=False)
     reached_date = fields.Date(compute='_compute_reached_date', store=True, export_string_translation=False)
@@ -85,6 +93,13 @@ class ProjectMilestone(models.Model):
         for milestone in unreached_milestones:
             opened_task_count, closed_task_count = task_count_per_milestones[milestone.id]
             milestone.can_be_marked_as_done = closed_task_count > 0 and not opened_task_count
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('project_template_id', False) and self.env.context.get('template_id', False):
+                vals.pop('project_template_id')
+        return super().create(vals_list)
 
     def toggle_is_reached(self, is_reached):
         self.ensure_one()
