@@ -230,7 +230,7 @@ class ResUsers(models.Model):
         help="If specified, this action will be opened at log on for this user, in addition to the standard menu.")
     log_ids = fields.One2many('res.users.log', 'create_uid', string='User log entries')
     device_ids = fields.One2many('res.device', 'user_id', string='User devices')
-    login_date = fields.Datetime(related='log_ids.create_date', string='Latest authentication', readonly=False)
+    login_date = fields.Datetime(related='log_ids.create_date', string='Latest Login', readonly=False)
     share = fields.Boolean(compute='_compute_share', compute_sudo=True, string='Share User', store=True,
          help="External user with limited access, created only for the purpose of sharing data.")
     companies_count = fields.Integer(compute='_compute_companies_count', string="Number of Companies")
@@ -928,6 +928,17 @@ class ResUsers(models.Model):
 
         self.password = new_passwd
 
+    @check_identity
+    def action_change_password_users(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'target': 'new',
+            'res_model': 'change.password.wizard',
+            'view_mode': 'form',
+            'name': 'Change Password',
+            'context': {'active_ids': self.ids, 'active_model': 'res.users'}
+        }
+
     def _deactivate_portal_user(self, **post):
         """Try to remove the current portal user.
 
@@ -987,15 +998,6 @@ class ResUsers(models.Model):
         return {
             'type': 'ir.actions.client',
             'tag': 'reload_context',
-        }
-
-    @check_identity
-    def preference_change_password(self):
-        return {
-            'type': 'ir.actions.act_window',
-            'target': 'new',
-            'res_model': 'change.password.own',
-            'view_mode': 'form',
         }
 
     @check_identity
@@ -1479,27 +1481,6 @@ class ChangePasswordUser(models.TransientModel):
         # don't keep temporary passwords in the database longer than necessary
         self.write({'new_passwd': False})
 
-
-class ChangePasswordOwn(models.TransientModel):
-    _name = 'change.password.own'
-    _description = "User, change own password wizard"
-    _transient_max_hours = 0.1
-
-    new_password = fields.Char(string="New Password")
-    confirm_password = fields.Char(string="New Password (Confirmation)")
-
-    @api.constrains('new_password', 'confirm_password')
-    def _check_password_confirmation(self):
-        if self.confirm_password != self.new_password:
-            raise ValidationError(_("The new password and its confirmation must be identical."))
-
-    @check_identity
-    def change_password(self):
-        self.env.user._change_password(self.new_password)
-        self.unlink()
-        # reload to avoid a session expired error
-        # would be great to update the session id in-place, but it seems dicey
-        return {'type': 'ir.actions.client', 'tag': 'reload'}
 
 # API keys support
 API_KEY_SIZE = 20 # in bytes
