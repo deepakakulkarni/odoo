@@ -110,12 +110,28 @@
 }
 
 .o_wsale_comparison_bottom_bar {
+    bottom: 0dvh;
+
     .o_product_image {
         width: 2.5rem;
     }
 
+    .btn[data-bs-toggle="collapse"] {
+        .oi-chevron-up {
+            transition: transform 0.2s ease-in-out;
+        }
+        &[aria-expanded="true"] .oi-chevron-up {
+            transform: rotate(180deg);
+        }
+    }
+
     .o_wsale_comparison_offcanvas_image {
         width: 5rem;
+    }
+
+    div[name="product_comparison_popover_row"]:has(button[aria-label="Remove product from comparison"]:hover), .o_wsale_comparison_product_row_link:focus-visible {
+        outline: 1px auto;
+        outline-offset: -1px;
     }
 
 }

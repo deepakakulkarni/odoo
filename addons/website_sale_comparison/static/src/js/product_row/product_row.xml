@@ -7,7 +7,7 @@
         >
             <a
                 t-att-href="props.website_url"
-                class="d-flex gap-2 flex-grow-1 text-truncate text-decoration-none"
+                class="o_wsale_comparison_product_row_link d-flex gap-2 flex-grow-1 text-truncate text-decoration-none"
             >
                 <img
                     t-att-src="props.image_url"
