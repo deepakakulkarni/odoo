@@ -167,7 +167,6 @@ function scrollToSelection(selection) {
  * @property { SelectionPlugin['getTargetedBlocks'] } getTargetedBlocks
  * @property { SelectionPlugin['getTargetedNodes'] } getTargetedNodes
  * @property { SelectionPlugin['modifySelection'] } modifySelection
- * @property { SelectionPlugin['preserveFocus'] } preserveFocus
  * @property { SelectionPlugin['preserveSelection'] } preserveSelection
  * @property { SelectionPlugin['rectifySelection'] } rectifySelection
  * @property { SelectionPlugin['areNodeContentsFullySelected'] } areNodeContentsFullySelected
@@ -189,7 +188,6 @@ export class SelectionPlugin extends Plugin {
         "setCursorStart",
         "setCursorEnd",
         "extractContent",
-        "preserveFocus",
         "preserveSelection",
         "resetSelection",
         "getTargetedNodes",
@@ -338,16 +336,19 @@ export class SelectionPlugin extends Plugin {
         let range;
         let activeSelection;
         if (!selection || !selection.rangeCount) {
+            const [targetNode, targetOffset] = this.config.allowInlineAtRoot
+                ? [this.editable, 0]
+                : getDeepestPosition(this.editable, 0);
             activeSelection = {
-                anchorNode: this.editable,
-                anchorOffset: 0,
-                focusNode: this.editable,
-                focusOffset: 0,
-                startContainer: this.editable,
-                startOffset: 0,
-                endContainer: this.editable,
-                endOffset: 0,
-                commonAncestorContainer: this.editable,
+                anchorNode: targetNode,
+                anchorOffset: targetOffset,
+                focusNode: targetNode,
+                focusOffset: targetOffset,
+                startContainer: targetNode,
+                startOffset: targetOffset,
+                endContainer: targetNode,
+                endOffset: targetOffset,
+                commonAncestorContainer: targetNode,
                 isCollapsed: true,
                 direction: DIRECTIONS.RIGHT,
                 textContent: () => "",
@@ -467,6 +468,7 @@ export class SelectionPlugin extends Plugin {
         const documentSelection =
             selection?.anchorNode && selection?.focusNode
                 ? Object.freeze({
+                      isCollapsed: selection.isCollapsed,
                       anchorNode: selection.anchorNode,
                       anchorOffset: selection.anchorOffset,
                       focusNode: selection.focusNode,
@@ -655,25 +657,6 @@ export class SelectionPlugin extends Plugin {
             }
             for (const { textarea, start, end, direction } of selections) {
                 textarea.setSelectionRange(start, end, direction);
-            }
-        };
-    }
-
-    /**
-     * Take the current active element and return a function that restores the
-     * focus in it if its content is editable.
-     *
-     * @returns {() => void}
-     */
-    preserveFocus() {
-        const activeElement = this.document.activeElement;
-        return () => {
-            if (
-                activeElement &&
-                activeElement !== this.document.activeElement &&
-                this.isNodeEditable(activeElement)
-            ) {
-                activeElement.focus();
             }
         };
     }
