@@ -32,6 +32,24 @@ registerWebsitePreviewTour('test_replace_media', {
                     return super._getVideoURLData(...arguments);
                 },
             });
+
+            patch(VideoSelector, {
+                createElements(selectedMedia) {
+                    return selectedMedia.map((video) => {
+                        const div = document.createElement("div");
+                        div.dataset.oeExpression = video.src;
+                        div.innerHTML = `
+                            <div class="css_editable_mode_display"></div>
+                            <div class="media_iframe_video_size" contenteditable="false"></div>
+                            <iframe loading="lazy" frameborder="0" contenteditable="false" allowfullscreen="allowfullscreen"></iframe>
+                        `;
+
+                        div.querySelector("iframe").src = video.src;
+                        return div;
+                    });
+                },
+            });
+
         },
     },
     ...insertSnippet({
