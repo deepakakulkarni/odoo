@@ -485,21 +485,25 @@ class TestMrpAccountMove(TestAccountMoveStockCommon):
             'time_stop': 0,
             'costs_hour': 100,
         })
-
-        self.bom.write({
+        bom_1 = self.env['mrp.bom'].create({
+            'product_id': self.product_A.id,
+            'product_tmpl_id': self.product_A.product_tmpl_id.id,
+            'product_qty': 1.0,
+            'bom_line_ids': [
+                (Command.create({'product_id': self.product_B.id, 'product_qty': 1}))],
             'operation_ids': [
-                (0, 0, {
+                (Command.create({
                     'name': 'Fun Operation',
                     'workcenter_id': wc.id,
                     'time_mode': 'manual',
                     'time_cycle_manual': 20,
                     'sequence': 1,
-                }),
+                })),
             ],
         })
         mo_form = Form(self.env['mrp.production'])
         mo_form.product_id = self.product_A
-        mo_form.bom_id = self.bom
+        mo_form.bom_id = bom_1
         mo_form.product_qty = 1
         mo = mo_form.save()
 
@@ -536,6 +540,29 @@ class TestMrpAccountMove(TestAccountMoveStockCommon):
             {'account_id': self.env.company.account_production_wip_account_id.id,          'debit': 0.0, 'credit': 0.0},
         ])
 
+        # post a WIP for a valid MO - no WO time completed, but time running, components consumed => components to debit/credit
+        if self.env.ref('base.module_hr').state == 'installed':
+            # when enterprise is enabled an employee is needed to start the timer
+            self.env['hr.employee'].create({'user_id': self.env.user.id})
+        mo.workorder_ids.button_start()
+        wizard = Form(self.env['mrp.account.wip.accounting'].with_context({'active_ids': [mo.id]}))
+        wizard.save().confirm()
+        wip_empty_entries_2 = self.env['account.move'].search([('ref', 'ilike', 'WIP - ' + mo.name), ('id', 'not in', wip_empty_entries.ids)])
+        self.assertEqual(len(wip_empty_entries_2), 2, "Should be 2 journal entries: 1 for the WIP accounting + 1 for their reversals")
+        self.assertEqual(wip_empty_entries_2[0].wip_production_count, 1, "WIP MOs should be linked to entries even if no 'done' work")
+        self.assertEqual(len(wip_empty_entries_2.line_ids), 6, "Should be 3 lines per journal entry: 1 for 'Component Value', 1 for '(WO) overhead', 1 for WIP")
+        self.assertRecordValues(wip_empty_entries_2.line_ids, [
+            {'account_id': self.default_sv_account_id,                                     'debit': 10.0,    'credit':  0.0},
+            {'account_id': self.env.company.account_production_wip_overhead_account_id.id, 'debit':  0.0,    'credit':  0.0},
+            {'account_id': self.env.company.account_production_wip_account_id.id,          'debit':  0.0,    'credit': 10.0},
+            {'account_id': self.default_sv_account_id,                                     'debit':  0.0,    'credit': 10.0},
+            {'account_id': self.env.company.account_production_wip_overhead_account_id.id, 'debit':  0.0,    'credit':  0.0},
+            {'account_id': self.env.company.account_production_wip_account_id.id,          'debit': 10.0,    'credit':  0.0},
+        ])
+        mo.workorder_ids.button_pending()
+        mo.workorder_ids._set_duration()
+        wip_empty_entries |= wip_empty_entries_2
+
         # WO time completed + components consumed
         mo_form = Form(mo)
         mo_form.qty_producing = mo.product_qty
@@ -569,7 +596,7 @@ class TestMrpAccountMove(TestAccountMoveStockCommon):
         previous_wip_ids = wip_entries1.ids + wip_empty_entries.ids
         mo2_form = Form(self.env['mrp.production'])
         mo2_form.product_id = self.product_A
-        mo2_form.bom_id = self.bom
+        mo2_form.bom_id = bom_1
         mo2_form.product_qty = 2
         mo2 = mo2_form.save()
         mos = (mo | mo2)
