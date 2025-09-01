@@ -2,6 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from datetime import date, datetime, timedelta
+from json import loads
 
 from odoo.fields import Command
 from odoo.tests import Form, TransactionCase
@@ -679,6 +680,78 @@ class TestProcRule(TransactionCase):
         orderpoint_list_view = Form(self.env['stock.warehouse.orderpoint'], view='stock.view_warehouse_orderpoint_tree_editable')
         self.assertEqual(orderpoint_list_view.qty_to_order, 0)
         self.assertFalse(orderpoint_list_view.product_id)
+
+    def test_orderpoint_deadline_date(self):
+        """ Test that the deadline date is correctly computed. """
+        self.product.is_storable = True
+        self.env['stock.quant'].create({
+            'product_id': self.product.id,
+            'location_id': self.env.ref('stock.stock_location_stock').id,
+            'quantity': 20,
+        })
+        orderpoint = self.env['stock.warehouse.orderpoint'].create({
+            'product_id': self.product.id,
+            'product_min_qty': 10,
+            'product_max_qty': 50,
+        })
+        delivery_date = datetime.today() + timedelta(days=15)
+        stock_move = self.env['stock.move'].create({
+            'product_id': self.product.id,
+            'product_uom': self.product.uom_id.id,
+            'product_uom_qty': 15,
+            'location_id': self.ref('stock.stock_location_stock'),
+            'location_dest_id': self.ref('stock.stock_location_customers'),
+            'date': delivery_date,
+        })
+        self.assertEqual(orderpoint.deadline_date, False)
+        stock_move._action_confirm()
+        self.assertEqual(orderpoint.deadline_date, delivery_date.date())
+        self.env.company.horizon_days = 10
+        self.assertEqual(orderpoint.deadline_date, False)
+
+    def test_orderpoint_wizard_graph(self):
+        """ Test that the graph data is correctly computed. """
+        self.product.is_storable = True
+        orderpoint = self.env['stock.warehouse.orderpoint'].create({
+            'product_id': self.product.id,
+            'product_min_qty': 10,
+            'product_max_qty': 50,
+        })
+
+        warehouse = self.env['stock.warehouse'].search([], limit=1)
+        out_move = self.env['stock.move'].create({
+            'product_id': self.product.id,
+            'product_uom': self.uom_unit.id,
+            'product_uom_qty': 15.0,
+            'location_id': warehouse.lot_stock_id.id,
+            'location_dest_id': self.ref('stock.stock_location_customers'),
+        })
+        out_move._action_confirm()
+        out_move._action_assign()
+        out_move.quantity = 15
+        out_move.picked = True
+        out_move._action_done()
+
+        info = self.env['stock.replenishment.info'].create({'orderpoint_id': orderpoint.id})
+        graph_data = loads(info.json_replenishment_graph)
+        self.assertEqual(graph_data['daily_demand'], 0.48)
+        self.assertEqual(graph_data['average_stock'], 30.0)
+        self.assertEqual(graph_data['ordering_period'], 82.0)
+        self.assertListEqual(graph_data['axe_x_vals'], ['', 'In 82 day(s)', 'In 164 day(s)', 'In 246 day(s)'])
+        self.assertListEqual([curve_line_val['y'] for curve_line_val in graph_data['curve_line_vals']], [50, 10, 50, 10, 50, 10])
+
+        info.write({
+            'based_on': 'one_week',
+            'percent_factor': 200,
+            'product_min_qty': 20,
+            'product_max_qty': 40,
+        })
+        graph_data = loads(info.json_replenishment_graph)
+        self.assertEqual(graph_data['daily_demand'], 4.29)
+        self.assertEqual(graph_data['average_stock'], 30.0)
+        self.assertEqual(graph_data['ordering_period'], 4.0)
+        self.assertListEqual(graph_data['axe_x_vals'], ['', 'In 4 day(s)', 'In 8 day(s)', 'In 12 day(s)'])
+        self.assertListEqual([curve_line_val['y'] for curve_line_val in graph_data['curve_line_vals']], [40, 20, 40, 20, 40, 20])
 
 
 class TestProcRuleLoad(TransactionCase):
