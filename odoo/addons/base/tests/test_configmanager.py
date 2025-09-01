@@ -1,5 +1,7 @@
+import contextlib
 import os
 import unittest
+from types import SimpleNamespace
 from unittest.mock import call, patch
 
 import odoo
@@ -11,6 +13,10 @@ EMPTY_CONFIG_PATH = file_path('base/tests/config/empty.conf')
 PROJECT_PATH = odoo.tools.config.root_path.removesuffix('/odoo')
 DEFAULT_DATADIR = odoo.tools.config._default_options['data_dir']
 
+MISSING_HTTP_INTERFACE = """\
+WARNING:odoo.tools.config:missing --http-interface/http_interface, \
+using 0.0.0.0 by default, will change to 127.0.0.1 in 20.0"""
+
 
 class TestConfigManager(TransactionCase):
     maxDiff = None
@@ -20,9 +26,11 @@ class TestConfigManager(TransactionCase):
         patcher = patch.dict('os.environ', {'ODOO_RC': EMPTY_CONFIG_PATH}, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.config = configmanager()
+        with self.assertLogs('odoo.tools.config', 'WARNING') as capture:
+            self.config = configmanager()
+        self.assertEqual(capture.output, [MISSING_HTTP_INTERFACE])
 
-    def parse_reset(self, args=None):
+    def parse_reset(self, args=None, *, mute_missing_http_interface=True):
         with (
             patch.dict(self.config._runtime_options, {}),
             patch.dict(self.config._cli_options, {}),
@@ -30,7 +38,15 @@ class TestConfigManager(TransactionCase):
             patch.dict(self.config._file_options, {}),
             patch.dict(self.config._default_options, {}),
         ):
-            cli = self.config._parse_config(args)
+            ctx = (
+                self.assertLogs('odoo.tools.config', 'WARNING')
+                if mute_missing_http_interface else
+                contextlib.nullcontext(SimpleNamespace(output=()))
+            )
+            with ctx as capture:
+                cli = self.config._parse_config(args)
+            for line in capture.output:
+                self.assertEqual(line, MISSING_HTTP_INTERFACE)
             return cli, dict(self.config.options)
 
     def assertConfigEqual(self, truth):
@@ -89,7 +105,7 @@ class TestConfigManager(TransactionCase):
             'data_dir': DEFAULT_DATADIR,
 
             # HTTP
-            'http_interface': '',
+            'http_interface': '0.0.0.0',
             'http_port': 8069,
             'gevent_port': 8072,
             'http_enable': True,
@@ -295,7 +311,7 @@ class TestConfigManager(TransactionCase):
     def test_03_save_default_options(self):
         with file_open_temporary_directory(self.env) as temp_dir:
             config_path = f'{temp_dir}/save.conf'
-            self.config._parse_config(['--config', config_path, '--save'])
+            self.parse_reset(['--config', config_path, '--save'])
             with (file_open(config_path, env=self.env) as config_file,
                   file_open('base/tests/config/save_posix.conf', env=self.env) as save_file):
                 config_content = config_file.read().rstrip()
@@ -333,7 +349,7 @@ class TestConfigManager(TransactionCase):
             'email_from': '',
             'geoip_city_db': '/usr/share/GeoIP/GeoLite2-City.mmdb',
             'http_enable': True,
-            'http_interface': '',
+            'http_interface': '0.0.0.0',
             'http_port': 8069,
             'import_file_maxbytes': 10485760,
             'import_file_timeout': 3,
@@ -442,16 +458,21 @@ class TestConfigManager(TransactionCase):
                 'smtp_password', 'smtp_ssl_certificate_filename',
                 'smtp_ssl_private_key_filename', 'smtp_user',
             )
-            + missing('translate_modules'),
+            + missing('translate_modules')
+            + ['WARNING:odoo.tools.config:missing --http-interface/http_interface, '
+               'using 0.0.0.0 by default, will change to 127.0.0.1 in 20.0',
+            ],
         )
 
     def test_05_repeat_parse_config(self):
         """Emulate multiple calls to parse_config()"""
-        config = configmanager()
-        config._parse_config()
-        config._warn_deprecated_options()
-        config._parse_config()
-        config._warn_deprecated_options()
+        with self.assertLogs('odoo.tools.config', 'WARNING') as capture:
+            config = configmanager()
+            config._parse_config()
+            config._warn_deprecated_options()
+            config._parse_config()
+            config._warn_deprecated_options()
+        self.assertEqual(capture.output, [MISSING_HTTP_INTERFACE] * 3)
 
     def test_06_cli(self):
         with file_open('base/tests/config/cli') as file:

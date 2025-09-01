@@ -252,9 +252,8 @@ class configmanager:
 
         # HTTP
         group = optparse.OptionGroup(parser, "HTTP Service Configuration")
-        group.add_option("--http-interface", dest="http_interface", my_default='',
-                         help="Listen interface address for HTTP services. "
-                              "Keep empty to listen on all interfaces (0.0.0.0)")
+        group.add_option("--http-interface", dest="http_interface", my_default='0.0.0.0',
+                         help="Listen interface address for HTTP services.")
         group.add_option("-p", "--http-port", dest="http_port", my_default=8069,
                          help="Listen port for the main HTTP service", type="int", metavar="PORT")
         group.add_option("--gevent-port", dest="gevent_port", my_default=8072,
@@ -654,6 +653,15 @@ class configmanager:
 
         if len(self['db_name']) > 1 and (self['init'] or self['update']):
             self.parser.error("Cannot use -i/--init or -u/--update with multiple databases in the -d/--database/db_name")
+
+        for map_ in self.options.maps:
+            if 'http_interface' in map_:
+                if map_ is self._file_options and map_['http_interface'] == '':  # noqa: PLC1901
+                    del map_['http_interface']
+                elif map_ is self._default_options:
+                    self._log(logging.WARNING, "missing %s, using 0.0.0.0 by default, will change to 127.0.0.1 in 20.0", self.options_index['http_interface'])
+                else:
+                    break
 
         # ensure default server wide modules are present
         if not self['server_wide_modules']:
