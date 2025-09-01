@@ -34,7 +34,7 @@ export class PartnerList extends Component {
         useHotkey("enter", () => this.onEnter());
     }
     async editPartner(p = false) {
-        const partner = await this.pos.editPartner(p);
+        const partner = await this.pos.editPartner(p, this.state.query);
         if (partner) {
             this.clickPartner(partner);
         }

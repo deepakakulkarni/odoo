@@ -1855,19 +1855,30 @@ export class PosStore extends Reactive {
             );
         });
     }
-    editPartnerContext(partner) {
-        return {};
+    editPartnerContext(partner, searchContext) {
+        const context = {};
+        if (searchContext) {
+            const isPhoneNumber = /^[0-9]+$/.test(searchContext.replace(/[+\s().-]/g, ""));
+            if (isPhoneNumber) {
+                context.default_phone = searchContext;
+                context.default_focus = "phone";
+            } else {
+                context.default_name = searchContext;
+                context.default_focus = "name";
+            }
+        }
+        return context;
     }
     /**
      * @param {import("@point_of_sale/app/models/res_partner").ResPartner?} partner leave undefined to create a new partner
      */
-    async editPartner(partner) {
+    async editPartner(partner, searchContext = "") {
         const record = await makeActionAwaitable(
             this.action,
             "point_of_sale.res_partner_action_edit_pos",
             {
                 props: { resId: partner?.id },
-                additionalContext: this.editPartnerContext(),
+                additionalContext: this.editPartnerContext(partner, searchContext),
             }
         );
         const newPartner = await this.data.read("res.partner", record.config.resIds);
