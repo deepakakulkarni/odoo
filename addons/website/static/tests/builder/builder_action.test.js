@@ -193,7 +193,7 @@ describe("HTML builder tests", () => {
             CustomAction,
         });
         addBuilderOption({
-            OptionComponent: TestOption,
+            Component: TestOption,
             selector: ".test-options-target",
         });
         await setupHTMLBuilder(`<section class="test-options-target">Homepage</section>`);

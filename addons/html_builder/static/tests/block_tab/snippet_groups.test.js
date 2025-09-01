@@ -10,7 +10,7 @@ import {
     setupHTMLBuilderWithDummySnippet,
     waitForEndOfOperation,
     waitForSnippetDialog,
-} from "../helpers";
+} from "@html_builder/../tests/helpers";
 import { Builder } from "@html_builder/builder";
 
 let snippets;

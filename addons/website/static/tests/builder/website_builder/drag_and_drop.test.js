@@ -2,11 +2,11 @@ import { expect, test } from "@odoo/hoot";
 import { contains } from "@web/../tests/web_test_helpers";
 import {
     defineWebsiteModels,
-    dummyBase64Img,
     getDragMoveHelper,
     setupWebsiteBuilderWithSnippet,
     waitForEndOfOperation,
 } from "../website_helpers";
+import { dummyBase64Img } from "@html_builder/../tests/helpers";
 
 defineWebsiteModels();
 
