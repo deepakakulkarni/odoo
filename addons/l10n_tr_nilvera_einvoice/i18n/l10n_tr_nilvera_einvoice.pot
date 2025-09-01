@@ -22,6 +22,7 @@ msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid "Check Street 2 on Partner(s)"
 msgstr ""
@@ -41,17 +42,35 @@ msgstr ""
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+#: code:addons/l10n_tr_nilvera_einvoice/wizard/account_move_send.py:0
+#, python-format
+=======
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#, python-format
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
 msgid "Check data on Invoice(s)"
 msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid "Check e-Invoice Format or Nilvera Status on Partner(s)"
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+#: code:addons/l10n_tr_nilvera_einvoice/wizard/account_move_send.py:0
+#, python-format
+msgid "Check data on Partner(s)"
+=======
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#, python-format
+msgid "Check data on Partner(s)"
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
 msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid "Check reference on Company(s)"
 msgstr ""
@@ -59,6 +78,13 @@ msgstr ""
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+#: code:addons/l10n_tr_nilvera_einvoice/wizard/account_move_send.py:0
+#, python-format
+=======
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#, python-format
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
 msgid "Check reference on Partner(s)"
 msgstr ""
 
@@ -154,6 +180,7 @@ msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid "Testing mode is enabled."
 msgstr ""
@@ -161,6 +188,13 @@ msgstr ""
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+#: code:addons/l10n_tr_nilvera_einvoice/wizard/account_move_send.py:0
+#, python-format
+=======
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#, python-format
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
 msgid ""
 "The following E-Invoice partner(s) must have the reference field set to the "
 "tax office name."
@@ -168,6 +202,7 @@ msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid ""
 "The following company(s) either do not have their country set as Türkiye or "
@@ -182,6 +217,13 @@ msgid ""
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+#: code:addons/l10n_tr_nilvera_einvoice/wizard/account_move_send.py:0
+#, python-format
+=======
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#, python-format
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
 msgid ""
 "The following invoice(s) need to have the same Start Date and End Date on "
 "all their respective Invoice Lines."
@@ -189,7 +231,15 @@ msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+#: code:addons/l10n_tr_nilvera_einvoice/wizard/account_move_send.py:0
+#, python-format
+=======
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#, python-format
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
 msgid ""
 "The following company(s) must have the reference field set to the tax office"
 " name."
@@ -259,6 +309,7 @@ msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid "View Company(s)"
 msgstr ""
@@ -266,12 +317,30 @@ msgstr ""
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+#: code:addons/l10n_tr_nilvera_einvoice/wizard/account_move_send.py:0
+#, python-format
+=======
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#, python-format
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
 msgid "View Invoice(s)"
 msgstr ""
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+#: code:addons/l10n_tr_nilvera_einvoice/wizard/account_move_send.py:0
+#: code:addons/l10n_tr_nilvera_einvoice/wizard/account_move_send.py:0
+#, python-format
+=======
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#, python-format
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
 msgid "View Partner(s)"
 msgstr ""
 
@@ -285,9 +354,22 @@ msgstr ""
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move.py:0
 msgid "You cannot reset to draft an entry that has been sent to Nilvera."
 msgstr ""
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
 
 #. module: l10n_tr_nilvera_einvoice
 #. odoo-python
 #: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
 msgid "by Nilvera"
 msgstr ""
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+=======
+
+#. module: l10n_tr_nilvera_einvoice
+#. odoo-python
+#: code:addons/l10n_tr_nilvera_einvoice/models/account_move_send.py:0
+#, python-format
+msgid ""
+"Nilvera portal cannot process negative quantity nor negative price on "
+"invoice lines"
+msgstr ""
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27

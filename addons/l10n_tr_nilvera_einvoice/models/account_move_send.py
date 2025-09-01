@@ -25,6 +25,7 @@ class AccountMoveSend(models.AbstractModel):
 
     def _get_alerts(self, moves, moves_data):
         alerts = super()._get_alerts(moves, moves_data)
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
 
         # Filter for moves that have 'tr_nilvera' in their EDI data
         tr_nilvera_moves = moves.filtered(lambda m: 'tr_nilvera' in moves_data[m]['extra_edis'])
@@ -67,6 +68,14 @@ class AccountMoveSend(models.AbstractModel):
                 or not m.partner_id.state_id
                 or not m.partner_id.country_id
             )
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+        if tr_partners_missing_address := moves.filtered(
+                lambda m: 'tr_nilvera' in moves_data[m]['extra_edis'] and (m.partner_id.country_code != 'TR' or not m.partner_id.city or not m.partner_id.state_id or not m.partner_id.street)
+=======
+        moves_to_check = moves.filtered(self._is_tr_nilvera_applicable)
+        if tr_partners_missing_address := moves_to_check.filtered(
+                lambda m: 'tr_nilvera' in moves_data[m]['extra_edis'] and (m.partner_id.country_code != 'TR' or not m.partner_id.city or not m.partner_id.state_id or not m.partner_id.street)
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
         ).partner_id:
             alerts["tr_partners_missing_required_fields"] = {
                 'level': 'danger',
@@ -107,7 +116,7 @@ class AccountMoveSend(models.AbstractModel):
                 )),
             }
 
-        if tr_invalid_subscription_dates := moves.filtered(
+        if tr_invalid_subscription_dates := moves_to_check.filtered(
             lambda move: move._l10n_tr_nilvera_einvoice_check_invalid_subscription_dates()
         ):
             alerts["tr_invalid_subscription_dates"] = {
@@ -122,8 +131,14 @@ class AccountMoveSend(models.AbstractModel):
                 ),
             }
 
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
         # Alert if partner is missing Tax office name on reference field
         if tr_einvoice_partners_missing_ref := moves.partner_id.filtered(
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+        if tr_einvoice_partners_missing_ref := moves.partner_id.filtered(
+=======
+        if tr_einvoice_partners_missing_ref := moves_to_check.partner_id.filtered(
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
             lambda p: p.l10n_tr_nilvera_customer_status == "einvoice" and not p.ref
         ):
             alerts["critical_partner_missing_reference_field"] = {
@@ -137,6 +152,7 @@ class AccountMoveSend(models.AbstractModel):
                 "level": "danger",
             }
 
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
         # Alert if company is missing Tax office name on reference field
         if (
             tr_companies_missing_required_fields
@@ -153,6 +169,19 @@ class AccountMoveSend(models.AbstractModel):
                 ),
             }
 
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+=======
+        if invalid_negative_lines := moves_to_check.filtered(
+            lambda move: move._l10n_tr_nilvera_einvoice_check_negative_lines(),
+        ):
+            alerts["critical_invalid_negative_lines"] = {
+                "message": _("Nilvera portal cannot process negative quantity nor negative price on invoice lines"),
+                "action_text": _("View Invoice(s)"),
+                "action": invalid_negative_lines._get_records_action(name=_("Check data on Invoice(s)")),
+                "level": "danger",
+            }
+
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
         return alerts
 
     # -------------------------------------------------------------------------

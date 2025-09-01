@@ -22,7 +22,14 @@ class AccountEdiXmlUblTr(models.AbstractModel):
             return '9015'
         return '0015'
 
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
     def _add_invoice_currency_vals(self, vals):
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+=======
+        if invoice._l10n_tr_nilvera_einvoice_check_negative_lines():
+            raise UserError(_("Nilvera portal cannot process negative quantity nor negative price on invoice lines"))
+
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
         # EXTENDS account.edi.xml.ubl_21
         super()._add_invoice_currency_vals(vals)
         vals['currency_dp'] = 2  # Force 2 decimal places everywhere
@@ -232,17 +239,48 @@ class AccountEdiXmlUblTr(models.AbstractModel):
 
     def _get_tax_subtotal_node(self, vals):
         # EXTENDS account.edi.xml.ubl_21
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
         tax_subtotal_node = super()._get_tax_subtotal_node(vals)
         tax_subtotal_node['cac:TaxCategory']['cbc:Percent'] = None
         return tax_subtotal_node
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+        line_item_vals = super()._get_invoice_line_item_vals(line, taxes_vals)
+        line_item_vals['classified_tax_category_vals'] = False
+        return line_item_vals
+=======
+        line_item_vals = super()._get_invoice_line_item_vals(line, taxes_vals)
+        line_item_vals['classified_tax_category_vals'] = False
+        # standard_item_identification_vals not supported in UBL TR
+        line_item_vals.pop('standard_item_identification_vals')
+        return line_item_vals
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
 
     def _add_invoice_monetary_total_nodes(self, document_node, vals):
         # EXTENDS account.edi.xml.ubl_21
         super()._add_invoice_monetary_total_nodes(document_node, vals)
         invoice = vals['invoice']
 
+<<<<<<< 3258a47d183ce8982ef2bcd80bc9f23b67868a5b
         monetary_total_tag = 'cac:LegalMonetaryTotal' if vals['document_type'] in {'invoice', 'credit_note'} else 'cac:RequestedMonetaryTotal'
         monetary_total_node = document_node[monetary_total_tag]
+||||||| 1b7ba2e2da07164fb3911dd9bddcd843cca8eb33
+    def _get_invoice_line_allowance_vals_list(self, line, tax_values_list=None):
+        # EXTENDS account.edi.xml.ubl_20
+        vals_list = super()._get_invoice_line_allowance_vals_list(line, tax_values_list)
+        for vals in vals_list:
+            vals.pop('allowance_charge_reason_code', None)
+            vals['currency_dp'] = 2
+        return vals_list
+=======
+    def _get_invoice_line_allowance_vals_list(self, line, tax_values_list=None):
+        # EXTENDS account.edi.xml.ubl_20
+        vals_list = super()._get_invoice_line_allowance_vals_list(line, tax_values_list)
+        for vals in vals_list:
+            vals.pop('allowance_charge_reason_code', None)
+            vals['currency_dp'] = 2
+            vals['multiplier_factor'] = line.discount / 100 if line.discount else 0
+        return vals_list
+>>>>>>> 28a9d8825e3cfe83804719b355b318170c202f27
 
         # allowance_total_amount needs to have a value even if 0.0 otherwise it's blank in the Nilvera PDF.
         total_allowance_amount = self._l10n_tr_get_total_invoice_discount_amount(vals)
