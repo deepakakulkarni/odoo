@@ -1,5 +1,3 @@
-# Part of Odoo. See LICENSE file for full copyright and licensing details.
-
 from collections import defaultdict
 from datetime import timedelta
 from markupsafe import Markup
@@ -305,32 +303,32 @@ class SaleOrderLine(models.Model):
         string='Tax calculation rounding method', readonly=True)
     company_price_include = fields.Selection(related="company_id.account_price_include")
     sale_line_warn_msg = fields.Text(related='product_id.sale_line_warn_msg')
-    section_line_id = fields.Many2one(
-        comodel_name='sale.order.line',
-        compute='_compute_section_line_id',
-        store=True,
-    )  # FIXME SHRM NIPL merge this with parent_id
 
     # Section-related fields
     parent_id = fields.Many2one(
         string="Parent Section Line",
         comodel_name='sale.order.line',
         compute='_compute_parent_id',
+        index='btree_not_null',
+        copy=False,
         store=True,
+        precompute=True,
+        readonly=False,
     )  # The section or subsection this line belongs to.
+    child_ids = fields.One2many(comodel_name='sale.order.line', inverse_name='parent_id')
     collapse_prices = fields.Boolean(
         string="Collapse Prices",
         compute='_compute_section_visibility_fields',
         store=True,
         readonly=False,
-        copy=True,
+        precompute=True,
     )  # Whether this section's lines' prices will be hidden in reports and in the portal.
     collapse_composition = fields.Boolean(
         string="Collapse Composition",
         compute='_compute_section_visibility_fields',
         store=True,
         readonly=False,
-        copy=True,
+        precompute=True,
     )  # Whether this section's lines will be hidden in reports and in the portal.
 
     #=== COMPUTE METHODS ===#
@@ -1182,47 +1180,35 @@ class SaleOrderLine(models.Model):
             # line.ids checks whether it's a new record not yet saved
             line.product_uom_readonly = line.ids and line.state in ['sale', 'cancel']
 
-    @api.depends('order_id.order_line.sequence')
-    def _compute_section_line_id(self):
-        for order, lines in self.grouped('order_id').items():
-            current_section_line = False
-            for line in lines.sorted('sequence'):
-                if line.display_type == 'line_section':
-                    current_section_line = line
-                    line.section_line_id = False
-                else:
-                    line.section_line_id = current_section_line
-
-    @api.depends('sequence', 'display_type', 'order_id')
+    @api.depends('order_id')
     def _compute_parent_id(self):
-        for _orders, lines in self.grouped('order_id').items():
-            current_section = None
-            current_subsection = None
+        for lines in self.grouped('order_id').values():
+            last_section = False
+            last_sub = False
             for line in lines.sorted('sequence'):
                 if line.display_type == 'line_section':
-                    line.parent_id = None
-                    current_section = line
-                    current_subsection = None  # Reset subsection when entering a new section.
+                    last_section = line
+                    line.parent_id = False
+                    last_sub = False
                 elif line.display_type == 'line_subsection':
-                    line.parent_id = current_section
-                    current_subsection = line
-                else:  # Product/Note lines
-                    # Link to the current subsection or fall back to the current section.
-                    line.parent_id = current_subsection or current_section
+                    line.parent_id = last_section
+                    last_sub = line
+                else:
+                    line.parent_id = last_sub or last_section or False
 
-    @api.depends('parent_id', 'display_type')
+    @api.depends('order_id.order_line.parent_id')
     def _compute_section_visibility_fields(self):
-        for line in self:
-            if line.display_type == 'line_section':
-                continue  # Don't recompute when moving sections around.
-            elif line.display_type == 'line_subsection':
-                line.collapse_prices = line.collapse_prices or line.parent_id.collapse_prices
-                line.collapse_composition = (
-                    line.collapse_composition or line.parent_id.collapse_composition
-                )
-            else:  # Product/Note lines
-                line.collapse_prices = line.parent_id.collapse_prices
-                line.collapse_composition = line.parent_id.collapse_composition
+        for order in self.grouped('order_id'):
+            for line in order.order_line.sorted('sequence'):
+                if line.display_type == 'line_section':
+                    continue
+
+                if line.display_type == 'line_subsection':
+                    line.collapse_prices = line.collapse_prices or line.parent_id.collapse_prices
+                    line.collapse_composition = line.collapse_composition or line.parent_id.collapse_composition
+                else:
+                    line.collapse_prices = line.parent_id.collapse_prices
+                    line.collapse_composition = line.parent_id.collapse_composition
 
     #=== CONSTRAINT METHODS ===#
 
@@ -1524,6 +1510,12 @@ class SaleOrderLine(models.Model):
             'price_subtotal': 0.0,
         }]
 
+    def get_parent_section_line(self):
+        if not self.display_type and self.parent_id.display_type == 'line_subsection':
+            return self.parent_id.parent_id
+
+        return self.parent_id
+
     #=== CORE METHODS OVERRIDES ===#
 
     def _get_partner_display(self):
@@ -1692,3 +1684,12 @@ class SaleOrderLine(models.Model):
             # Only consider combo item lines (not optional product lines)
             return self.linked_line_ids.filtered('combo_item_id')
         return self
+
+    def _conditional_add_to_compute(self, fname, condition):
+        field = self._fields[fname]
+        to_reset = self.filtered(lambda line:
+            condition(line)
+            and not self.env.is_protected(field, line)
+        )
+        to_reset.invalidate_recordset([fname])
+        self.env.add_to_compute(field, to_reset)

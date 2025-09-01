@@ -137,6 +137,7 @@ export class SectionAndNoteListRenderer extends ListRenderer {
         for (const sectionRecord of sectionRecords) {
             commands.push(x2ManyCommands.update(sectionRecord.resId || sectionRecord._virtualId, {
                 collapse_prices: !record.data.collapse_prices,
+                collapse_composition: false,
             }));
         }
         await this.props.list.applyCommands(commands, { sort: true });
@@ -147,6 +148,7 @@ export class SectionAndNoteListRenderer extends ListRenderer {
         const commands = [];
         for (const sectionRecord of sectionRecords) {
             commands.push(x2ManyCommands.update(sectionRecord.resId || sectionRecord._virtualId, {
+                collapse_prices: false,
                 collapse_composition: !record.data.collapse_composition,
             }));
         }
@@ -154,7 +156,7 @@ export class SectionAndNoteListRenderer extends ListRenderer {
     }
 
     async addRowAfterSection(record, addSubSection) {
-        const canProceed = await this.props.list.leaveEditMode();
+        const canProceed = await this.props.list.leaveEditMode({ canAbandon: false });
         if (!canProceed) {
             return;
         }
@@ -170,7 +172,7 @@ export class SectionAndNoteListRenderer extends ListRenderer {
     }
 
     async addNoteInSection(record) {
-        const canProceed = await this.props.list.leaveEditMode();
+        const canProceed = await this.props.list.leaveEditMode({ canAbandon: false });
         if (!canProceed) {
             return;
         }
@@ -186,7 +188,7 @@ export class SectionAndNoteListRenderer extends ListRenderer {
     }
 
     async addRowInSection(record, addSubSection) {
-        const canProceed = await this.props.list.leaveEditMode();
+        const canProceed = await this.props.list.leaveEditMode({ canAbandon: false });
         if (!canProceed) {
             return;
         }
@@ -214,7 +216,7 @@ export class SectionAndNoteListRenderer extends ListRenderer {
 
     async deleteSection(record) {
         if (this.editedRecord && this.editedRecord !== record) {
-            const left = await this.props.list.leaveEditMode();
+            const left = await this.props.list.leaveEditMode({ canAbandon: false });
             if (!left) {
                 return;
             }
@@ -414,7 +416,7 @@ export class SectionAndNoteListRenderer extends ListRenderer {
     }
 
     async moveSectionDown(record) {
-        const canProceed = await this.props.list.leaveEditMode();
+        const canProceed = await this.props.list.leaveEditMode({ canAbandon: false });
         if (!canProceed) {
             return;
         }
@@ -426,7 +428,7 @@ export class SectionAndNoteListRenderer extends ListRenderer {
     }
 
     async moveSectionUp(record) {
-        const canProceed = await this.props.list.leaveEditMode();
+        const canProceed = await this.props.list.leaveEditMode({ canAbandon: false });
         if (!canProceed) {
             return;
         }
