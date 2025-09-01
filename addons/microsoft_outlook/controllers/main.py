@@ -100,7 +100,7 @@ class MicrosoftOutlookController(http.Controller):
             id_token_data = id_token.split(".")[1]
             id_token_data += '=' * (-len(id_token_data) % 4)
             email = json.loads(base64.b64decode(id_token_data)).get('email')
-            if email_normalize(email) != record[record._email_field]:
+            if email_normalize(email) != email_normalize(record[record._email_field]):
                 _logger.error('Microsoft Outlook: Invalid email address: %r != %s.', email, record[record._email_field])
                 return request.render('microsoft_outlook.microsoft_outlook_oauth_error', {
                     'error': _(

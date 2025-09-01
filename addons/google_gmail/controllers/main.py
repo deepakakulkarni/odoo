@@ -103,7 +103,7 @@ class GoogleGmailController(http.Controller):
 
             response = response.json()
 
-            if not response.get('verified_email') or email_normalize(response.get('email')) != record[record._email_field]:
+            if not response.get('verified_email') or email_normalize(response.get('email')) != email_normalize(record[record._email_field]):
                 _logger.error('Google Gmail: Invalid email address: %r != %s.', response, record[record._email_field])
                 return request.render('google_gmail.google_gmail_oauth_error', {
                     'error': _(
