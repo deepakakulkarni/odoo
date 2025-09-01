@@ -2129,6 +2129,12 @@ msgid "Paragraph block"
 msgstr ""
 
 #. module: web_editor
+#. odoo-python
+#: code:addons/web_editor/models/ir_qweb_fields.py:0
+msgid "Parallax"
+msgstr ""
+
+#. module: web_editor
 #. odoo-javascript
 #: code:addons/web_editor/static/src/js/editor/odoo-editor/src/OdooEditor.js:0
 msgid "Paste as URL"

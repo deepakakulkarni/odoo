@@ -94,6 +94,20 @@ class IrQweb(models.AbstractModel):
         snippet_group = el.attrib.pop('snippet-group', None)
         group = el.attrib.pop('group', None)
         label = el.attrib.pop('label', None)
+        # Check if any element in the snippet has the "parallax" class to show
+        # the "Parallax" label. This must be done this way because a theme or
+        # custom snippet may add or remove parallax elements. Note that if a
+        # label is already set, we do not change it.
+        # TODO In master, remove the "or label == 'Parallax'" part from the
+        # condition, as the label="Parallax" will be removed from the snippet
+        # definition.
+        if (not snippet_group and not label) or label == 'Parallax':
+            view_el = etree.fromstring(view.arch_db)
+            parallax_bg_el = view_el.xpath(
+                "//*[contains(concat(' ', normalize-space(@class), ' '), ' parallax ')]"
+            )
+            label = _("Parallax") if parallax_bg_el else None
+
         div = Markup('<div name="%s" data-oe-type="snippet" data-o-image-preview="%s" data-oe-thumbnail="%s" data-oe-snippet-id="%s" data-oe-snippet-key="%s" data-oe-keywords="%s" %s %s %s %s>') % (
             name,
             escape_silent(image_preview),
