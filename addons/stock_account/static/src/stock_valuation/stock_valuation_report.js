@@ -95,17 +95,31 @@ export class StockValuationReport extends Component {
         );
     }
 
-    openInventoryLoss() {
-        console.log("-- TODO");
+    openStockMoveLineView(title, usage) {
+        const domain = [
+            "|",
+            ["location_id.usage", "=", usage],
+            ["location_dest_id.usage", "=", usage],
+        ];
+        return this.actionService.doAction({
+            name: title,
+            type: "ir.actions.act_window",
+            res_model: "stock.move.line",
+            domain,
+            views: [[false, 'list'], [false, 'form']],
+            target: 'current',
+        });
     }
 
-    openStockReport(line=false) {
+    openInventoryLoss() {
+        return this.openStockMoveLineView(_t("Inventory Loss"), "inventory");
+    }
+
+    openStockReport() {
         const additionalContext = {};
-        const resModel = line?.res_model;
-        if (resModel === "product.category") {
-            additionalContext.search_default_categ_id = line.id;
-        } else if (resModel === "product.product") {
-            additionalContext.search_default_name = line.name;
+        if (this.controller.dateSelected) {
+            additionalContext.to_date = this.controller.state.date.toFormat('y-LL-dd HH:mm:ss');
+            console.log(additionalContext.to_date);
         }
         return this.actionService.doAction(
             "stock.action_product_stock_view",
