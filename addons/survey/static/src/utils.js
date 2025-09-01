@@ -17,7 +17,10 @@ async function animate(el, keyFrame, duration) {
     animation.cancel();
 }
 
-export async function fadeOut(els, duration) {
+export async function fadeOut(els, duration, callback) {
+    if (!(els instanceof NodeList) && !(els instanceof Array)) {
+        els = [els];
+    }
     const promises = [];
     for (const el of els) {
         promises.push(animate(el, [{ opacity: 0 }], duration));
@@ -26,13 +29,22 @@ export async function fadeOut(els, duration) {
     for (const el of els) {
         el.classList.add("d-none");
     }
+    if (callback) {
+        callback();
+    }
 }
 
-export async function fadeIn(els, duration) {
+export async function fadeIn(els, duration, callback) {
+    if (!(els instanceof NodeList) && !(els instanceof Array)) {
+        els = [els];
+    }
     const promises = [];
     for (const el of els) {
         el.classList.remove("d-none");
         promises.push(animate(el, [{ opacity: 1 }], duration));
     }
     await Promise.all(promises);
+    if (callback) {
+        callback();
+    }
 }
