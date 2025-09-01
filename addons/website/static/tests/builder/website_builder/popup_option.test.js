@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, test } from "@odoo/hoot";
-import { advanceTime, queryOne, waitFor } from "@odoo/hoot-dom";
+import { advanceTime, animationFrame, queryOne, waitFor } from "@odoo/hoot-dom";
 import { contains } from "@web/../tests/web_test_helpers";
 import {
     addPlugin,
     defineWebsiteModels,
     insertCategorySnippet,
+    insertStructureSnippet,
     setupWebsiteBuilder,
 } from "../website_helpers";
 import { Plugin } from "@html_editor/plugin";
@@ -32,10 +33,14 @@ async function expectToTriggerEvent(target, type, callback) {
 }
 
 describe("Popup options: empty page before edit", () => {
+    let builder;
     // Note: for some reason, `before()` doesn't work.
     // Done in `beforeEach` because frontend JS takes too much time to load.
     beforeEach(async () => {
-        await setupWebsiteBuilder("", { loadIframeBundles: true, loadAssetsFrontendJS: true });
+        builder = await setupWebsiteBuilder("", {
+            loadIframeBundles: true,
+            loadAssetsFrontendJS: true,
+        });
     });
     test("dropping the popup snippet automatically displays it", async () => {
         await insertCategorySnippet({ group: "content", snippet: "s_popup" });
@@ -44,7 +49,49 @@ describe("Popup options: empty page before edit", () => {
         expect(":iframe .s_popup .modal").toHaveClass("show");
         expect(":iframe .s_popup .modal").toHaveStyle({ display: "block" });
     });
+
+    test("can scroll after undoing the popup insertion", async () => {
+        const editor = builder.getEditor();
+        const iframe = builder.getEditableContent().ownerDocument.documentElement;
+        // add enough content to the page so we can scroll
+        while (iframe.scrollHeight <= iframe.clientHeight) {
+            await insertStructureSnippet(editor, "s_banner");
+        }
+
+        await insertCategorySnippet({ group: "content", snippet: "s_popup" });
+        const positionBeforeScroll = iframe.querySelector("body").scrollTop;
+        expect(editor.shared.history.canUndo()).toBe(true);
+        undo(editor);
+
+        // test that we can scroll now
+        iframe.ownerDocument.defaultView.scroll({ top: 100 });
+        const positionAfterScroll = iframe.querySelector("body").scrollTop;
+        expect(positionAfterScroll).not.toBe(positionBeforeScroll);
+    });
+
+    test("can scroll after deleting the popup", async () => {
+        const editor = builder.getEditor();
+        const iframe = builder.getEditableContent().ownerDocument.documentElement;
+        // add enough content to the page so we can scroll
+        while (iframe.scrollHeight <= iframe.clientHeight) {
+            await insertStructureSnippet(editor, "s_banner");
+        }
+
+        await insertCategorySnippet({ group: "content", snippet: "s_popup" });
+        contains(":iframe .modal-content section").click();
+        await animationFrame();
+        contains(
+            `[data-container-title='Popup'] .options-container-header button.oe_snippet_remove`
+        ).click();
+
+        // test that we can scroll now
+        const positionBeforeScroll = iframe.querySelector("body").scrollTop;
+        iframe.ownerDocument.defaultView.scroll({ top: 100 });
+        const positionAfterScroll = iframe.querySelector("body").scrollTop;
+        expect(positionAfterScroll).not.toBe(positionBeforeScroll);
+    });
 });
+
 describe("Popup options: popup in page before edit", () => {
     let builder;
     // Done in `beforeEach` because frontend JS takes too much time to load.
