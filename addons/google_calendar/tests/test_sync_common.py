@@ -31,6 +31,13 @@ class TestSyncGoogle(HttpCase):
         self.organizer_user = mail_new_test_user(self.env, login="organizer_user")
         self.attendee_user = mail_new_test_user(self.env, login='attendee_user')
 
+    def _get_event_description(self, event):
+        """ Helper method to retrieve specified event description as string. """
+        return (
+            (event.description and str(event.description)) or '' +
+            event._get_contact_details_description(event.user_id, event.partner_ids)
+        )
+
     @contextmanager
     def mock_datetime_and_now(self, mock_dt):
         """

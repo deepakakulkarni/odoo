@@ -419,6 +419,26 @@ class TestCommon(HttpCase):
         ]
         self.env.cr.postcommit.clear()
 
+    def _get_expected_odoo_event_from_outlook(self, event, with_organizer=False):
+        if with_organizer:
+            contact_description = Markup(
+                    '<div>my simple event<br>'
+                    '<strong>Organized by</strong><br>'
+                    'Mike Organizer<br><a href="mailto:mike@organizer.com">mike@organizer.com</a><br><br>'
+                    '<strong>Contact Details</strong><br>'
+                    'John Attendee<br><a href="mailto:john@attendee.com">john@attendee.com</a></div>',
+                )
+        else:
+            contact_description = Markup(
+                    '<div>my simple event<br>'
+                    '<strong>Contact Details</strong><br>'
+                    'Mike Organizer<br><a href="mailto:mike@organizer.com">mike@organizer.com</a></div>',
+                )
+        return {
+            **self.expected_odoo_event_from_outlook,
+            "description": contact_description,
+        }
+
     @contextmanager
     def mock_datetime_and_now(self, mock_dt):
         """

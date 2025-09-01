@@ -67,7 +67,7 @@ class TestCreateEvents(TestCommon):
         records = self.env["calendar.event"].search([])
         new_records = (records - existing_records)
         self.assertEqual(len(new_records), 1)
-        self.assert_odoo_event(new_records, self.expected_odoo_event_from_outlook)
+        self.assert_odoo_event(new_records, self._get_expected_odoo_event_from_outlook(new_records, with_organizer=True))
         self.assertEqual(new_records.user_id, self.organizer_user)
         self.assertEqual(new_records.need_sync_m, False)
 
@@ -89,7 +89,7 @@ class TestCreateEvents(TestCommon):
         records = self.env["calendar.event"].search([])
         new_records = (records - existing_records)
         self.assertEqual(len(new_records), 1)
-        self.assert_odoo_event(new_records, self.expected_odoo_event_from_outlook)
+        self.assert_odoo_event(new_records, self._get_expected_odoo_event_from_outlook(new_records, with_organizer=True))
         self.assertEqual(new_records.user_id, self.organizer_user)
 
     @patch.object(MicrosoftCalendarService, 'get_events')
@@ -104,7 +104,6 @@ class TestCreateEvents(TestCommon):
         outlook_event = dict(self.simple_event_from_outlook_attendee, organizer={
             'emailAddress': {'address': "john.doe@odoo.com", 'name': "John Doe"},
         })
-        expected_event = dict(self.expected_odoo_event_from_outlook, user_id=False)
 
         mock_get_events.return_value = (MicrosoftEvent([outlook_event]), None)
         existing_records = self.env["calendar.event"].search([])
@@ -116,7 +115,10 @@ class TestCreateEvents(TestCommon):
         records = self.env["calendar.event"].search([])
         new_records = (records - existing_records)
         self.assertEqual(len(new_records), 1)
-        self.assert_odoo_event(new_records, expected_event)
+        self.assert_odoo_event(new_records, {
+            **self._get_expected_odoo_event_from_outlook(new_records),
+            "user_id": False,
+        })
 
     @patch.object(MicrosoftCalendarService, 'get_events')
     def test_create_simple_event_from_outlook_attendee_calendar_where_email_addresses_are_capitalized(self, mock_get_events):
@@ -141,7 +143,7 @@ class TestCreateEvents(TestCommon):
         records = self.env["calendar.event"].search([])
         new_records = (records - existing_records)
         self.assertEqual(len(new_records), 1)
-        self.assert_odoo_event(new_records, self.expected_odoo_event_from_outlook)
+        self.assert_odoo_event(new_records, self._get_expected_odoo_event_from_outlook(new_records, with_organizer=True))
         self.assertEqual(new_records.user_id, self.organizer_user)
 
     @patch.object(MicrosoftCalendarService, 'insert')
@@ -485,7 +487,6 @@ class TestCreateEvents(TestCommon):
         # arrange
         outlook_event = self.simple_event_from_outlook_attendee
         outlook_event = dict(self.simple_event_from_outlook_attendee, organizer=None)
-        expected_event = dict(self.expected_odoo_event_from_outlook, user_id=False)
 
         mock_get_events.return_value = (MicrosoftEvent([outlook_event]), None)
         existing_records = self.env["calendar.event"].search([])
@@ -497,7 +498,10 @@ class TestCreateEvents(TestCommon):
         records = self.env["calendar.event"].search([])
         new_records = (records - existing_records)
         self.assertEqual(len(new_records), 1)
-        self.assert_odoo_event(new_records, expected_event)
+        self.assert_odoo_event(new_records, {
+            **self._get_expected_odoo_event_from_outlook(new_records),
+            "user_id": False,
+        })
 
     def test_create_event_with_default_and_undefined_sensitivity(self):
         """ Check if microsoft events are created in Odoo when 'None' sensitivity setting is defined and also when it is not. """

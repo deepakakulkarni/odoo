@@ -6,6 +6,7 @@ import math
 import uuid
 from datetime import datetime, timedelta
 from itertools import repeat
+from markupsafe import Markup
 
 import pytz
 from werkzeug.urls import url_parse
@@ -656,6 +657,31 @@ class CalendarEvent(models.Model):
             else vals
             for vals in vals_list
         ]
+
+        if not self.env.context.get('skip_contact_description'):
+            # Add organizer and first partner details to event description
+            organizer_ids, partner_ids = set(), set()
+            for vals in vals_list:
+                if vals.get('user_id'):
+                    organizer_ids.add(vals['user_id'])
+                partner_ids.update(self._get_partner_ids_from_vals(vals.get('partner_ids', default_partners_ids)))
+            organizer_data_mapping = {user.id: user for user in self.env['res.users'].browse(organizer_ids)}
+            partners_data_mapping = {partner.id: partner for partner in self.env['res.partner'].browse(partner_ids)}
+            for vals in vals_list:
+                contact_description = self._get_contact_details_description(
+                    organizer_data_mapping.get(vals.get('user_id'), False),
+                    sum((
+                        partners_data_mapping.get(partner_id, self.env['res.partner'])
+                        for partner_id in self._get_partner_ids_from_vals(vals.get('partner_ids', default_partners_ids))),
+                        self.env['res.partner'],
+                    ),
+                )
+                if not is_html_empty(contact_description):
+                    vals['description'] = html_sanitize('<div>%s%s</div>' % (
+                        (vals.get('description') and vals['description'] + '<br/>') or '',
+                        contact_description,
+                    ))
+
         recurrence_fields = self._get_recurrent_fields()
         recurring_vals = [vals for vals in vals_list if vals.get('recurrency')]
         other_vals = [vals for vals in vals_list if not vals.get('recurrency')]
@@ -669,7 +695,7 @@ class CalendarEvent(models.Model):
         for event, vals in zip(recurring_events, recurring_vals):
             recurrence_values = {field: vals.pop(field) for field in recurrence_fields if field in vals}
             if vals.get('recurrency'):
-                detached_events = event._apply_recurrence_values(recurrence_values)
+                detached_events = event.with_context(skip_contact_description=True)._apply_recurrence_values(recurrence_values)
                 detached_events.active = False
 
         events.filtered(lambda event: event.start > fields.Datetime.now()).attendee_ids._send_invitation_emails()
@@ -746,13 +772,7 @@ class CalendarEvent(models.Model):
             values['attendee_ids'] = self._attendees_values(values['partner_ids'])
             update_alarms = True
             if self.videocall_channel_id:
-                new_partner_ids = []
-                for command in values['partner_ids']:
-                    if command[0] == Command.LINK:
-                        new_partner_ids.append(command[1])
-                    elif command[0] == Command.SET:
-                        new_partner_ids.extend(command[2])
-                self.videocall_channel_id.add_members(new_partner_ids)
+                self.videocall_channel_id.add_members(self._get_partner_ids_from_vals(values['partner_ids']))
 
         time_fields = self.env['calendar.event']._get_time_fields()
         if any([values.get(key) for key in time_fields]):
@@ -923,7 +943,7 @@ class CalendarEvent(models.Model):
         # We need to make sure that the attendee_ids are recreated with new ids to avoid sharing attendees between events
         # The copy should not have the same attendee status than the original event
         default.update(partner_ids=[Command.set([])], attendee_ids=[Command.set([])])
-        new_events = super().copy(default)
+        new_events = super(CalendarEvent, self.with_context(skip_contact_description=True)).copy(default)
         for old_event, new_event in zip(self, new_events):
             new_event.write({'partner_ids': [(Command.set(old_event.partner_ids.ids))]})
         return new_events
@@ -1613,6 +1633,38 @@ class CalendarEvent(models.Model):
 
         return result
 
+    @api.model
+    def _get_contact_details_description(self, organizer, partners):
+        """Build sanitized HTML with the organizer details and the details
+        of the contact partner (the first partner which is not the organizer).
+        """
+        odoobot = self.env.ref('base.user_root')
+        contact_description = []
+        # Organizer
+        if organizer and organizer.id != odoobot.id:
+            contact_description.extend(self._prepare_partner_details_html(_("Organized by"), organizer.partner_id))
+        # First contact partner
+        first_partner = partners.filtered(lambda partner: (
+            partner != odoobot.partner_id and
+            (not organizer or partner != organizer.partner_id)
+        ))[:1]
+        if first_partner:
+            if contact_description:
+                contact_description.append("")  # To add a blank line between the organizer and partner details
+            contact_description.extend(self._prepare_partner_details_html(_("Contact Details"), first_partner))
+        return Markup("<br/>").join(contact_description)
+
+    @api.model
+    def _prepare_partner_details_html(self, section_title, partner):
+        details = list(filter(None, [
+            partner.name,
+            partner.email and Markup("<a href='mailto:%(email)s'>%(email)s</a>") % {'email': partner.email},
+            partner.phone and Markup("<a href='tel:%(phone)s'>%(phone)s</a>") % {'phone': partner.phone},
+        ]))
+        if details:
+            details.insert(0, Markup("<strong>%s</strong>") % section_title)
+        return details
+
     def _get_customer_description(self):
         """:return (html): Sanitized HTML description for customer to include in calendar exports"""
         return html_sanitize(self.description) if not is_html_empty(self.description) else ''
@@ -1680,6 +1732,21 @@ class CalendarEvent(models.Model):
         """
         lang = get_lang(self.env)
         return (lang.date_format, lang.time_format)
+
+    @api.model
+    def _get_partner_ids_from_vals(self, partner_vals):
+        partner_ids = set()
+        for val in partner_vals:
+            if isinstance(val, self.env.registry["res.partner"]):
+                partner_ids.add(val.id)
+            elif isinstance(val, (tuple, list)):
+                if val[0] == Command.LINK:
+                    partner_ids.add(val[1])
+                elif val[0] == Command.SET:
+                    partner_ids.update(val[2])
+            elif isinstance(val, int):
+                partner_ids.add(val)
+        return partner_ids
 
     @api.model
     def _get_recurrent_fields(self):
