@@ -584,7 +584,7 @@ class MailMail(models.Model):
 
         # Send the oldest mails in priority if the CRON is late
         mails = self.browse()
-        notifs = self.env['mail.notification'].search([
+        notifs = self.env['mail.notification'].sudo().search([
             ('notification_type', '=', 'email'),
             ('mail_mail_id', 'in', self.ids),
             ('notification_status', 'not in', ('sent', 'canceled'))
@@ -602,10 +602,10 @@ class MailMail(models.Model):
 
                 for recipient in recipient_ids[1:]:
                     new_mail = mail.with_user(mail.create_uid).sudo().copy({
+                        'email_cc': False,
+                        'email_to': False,
                         'headers': mail.headers,
                         'mail_message_id': mail.mail_message_id.id,
-                        'email_to': False,
-                        'email_cc': False,
                         'recipient_ids': recipient.ids,
                     })
                     mails |= new_mail
