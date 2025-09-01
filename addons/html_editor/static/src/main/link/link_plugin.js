@@ -263,6 +263,15 @@ export class LinkPlugin extends Plugin {
         split_element_block_overrides: this.handleSplitBlock.bind(this),
         insert_line_break_element_overrides: this.handleInsertLineBreak.bind(this),
         delete_image_overrides: this.deleteImageLink.bind(this),
+
+        /** Processors */
+        to_inline_code_processors: (node) => {
+            for (const btn of selectElements(node, "A.btn")) {
+                const link = this.createLink(btn.getAttribute("href"));
+                link.append(...btn.childNodes);
+                btn.replaceWith(link);
+            }
+        },
     };
 
     setup() {

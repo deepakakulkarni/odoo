@@ -48,7 +48,7 @@ export class LinkSelectionPlugin extends Plugin {
     addFeffsToLinks(root, cursors) {
         return [...selectElements(root, "a")]
             .filter(this.isLinkEligibleForZwnbsp.bind(this))
-            .flatMap((link) => this.addFeffs(link, cursors));
+            .flatMap((link) => this.dependencies.feff.addFeffs(link, cursors));
     }
 
     addFeffs(link, cursors) {
@@ -83,7 +83,7 @@ export class LinkSelectionPlugin extends Plugin {
      */
     padLinkWithZwnbsp(link) {
         const cursors = this.dependencies.selection.preserveSelection();
-        this.addFeffs(link, cursors);
+        this.dependencies.feff.addFeffs(link, cursors);
         cursors.restore();
     }
 
