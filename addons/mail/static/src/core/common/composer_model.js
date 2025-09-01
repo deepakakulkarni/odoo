@@ -8,7 +8,7 @@ export class Composer extends Record {
     clear() {
         this.attachments.length = 0;
         this.replyToMessage = undefined;
-        this.composerHtml = "";
+        this.composerHtml = markup("<p><br></p>");
         Object.assign(this.selection, {
             start: 0,
             end: 0,
