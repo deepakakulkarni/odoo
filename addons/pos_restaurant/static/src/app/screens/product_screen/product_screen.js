@@ -4,6 +4,7 @@ import { ProductScreen } from "@point_of_sale/app/screens/product_screen/product
 import { useBus } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
 import { useTrackedAsync } from "@point_of_sale/app/hooks/hooks";
+import { _t } from "@web/core/l10n/translation";
 
 patch(ProductScreen.prototype, {
     /**
@@ -75,5 +76,129 @@ patch(ProductScreen.prototype, {
         this.state.tableBuffer = buffer;
         const res = this.pos.findTable(buffer);
         this.state.isValidBuffer = Boolean(res);
+    },
+    async addProductToOrder(product) {
+        const config = this.pos.config;
+        const restaurantCourseModel = this.pos.models["restaurant.order.course"];
+        const order = this.pos.getOrder();
+        const defaultCourse = order.getDefaultCourse();
+
+        if (
+            !config.module_pos_restaurant ||
+            !config.enable_course_allocation ||
+            !defaultCourse.length
+        ) {
+            return await super.addProductToOrder(product);
+        }
+
+        const productCategoryIds = product.parentPosCategIds || [];
+
+        const existingCourseForProduct = order.getExistingCourseForCategories(productCategoryIds);
+
+        const matchingPosCourse = defaultCourse.find((course) =>
+            course.matchesCategories(productCategoryIds)
+        );
+
+        const selectedCourse = order.getSelectedCourse();
+        const isSelectedCourseDefault =
+            selectedCourse &&
+            defaultCourse.some((course) =>
+                (selectedCourse.line_ids[0]?.product_id?.parentPosCategIds || []).some((catId) =>
+                    course.categoryIds.includes(catId)
+                )
+            );
+
+        let createdCourse = null;
+        const nextCourseIndex =
+            Math.max(...defaultCourse.map((course) => course.normalizedSequence), 0) + 1;
+        const genericCourseName = _t("Course ") + nextCourseIndex;
+
+        const assignDefaultCourseToLines = () => {
+            const firstLineCategoryIds = order.lines[0]?.product_id?.parentPosCategIds || [];
+            const firstLinePosCourse = defaultCourse.find((course) =>
+                course.matchesCategories(firstLineCategoryIds)
+            );
+            if (order.lines.length > 0 && !firstLinePosCourse && !order.hasCourses()) {
+                const otherCourse = restaurantCourseModel.create({
+                    order_id: order,
+                    index: nextCourseIndex,
+                    name: genericCourseName,
+                });
+
+                order.lines.forEach((line) => (line.course_id = otherCourse));
+            }
+        };
+
+        if (!existingCourseForProduct && (matchingPosCourse || order.hasCourses())) {
+            assignDefaultCourseToLines();
+
+            if (matchingPosCourse) {
+                const existingCourseWithSameName = order.findExistingCourse({
+                    name: matchingPosCourse.name,
+                });
+
+                if (existingCourseWithSameName) {
+                    createdCourse = existingCourseWithSameName;
+                    order.selectCourse(createdCourse);
+                } else {
+                    const existingCourseWithSameIndex = order.findExistingCourse({
+                        index: matchingPosCourse.normalizedSequence,
+                    });
+
+                    createdCourse = restaurantCourseModel.create({
+                        order_id: order,
+                        index: existingCourseWithSameIndex
+                            ? order.getNextCourseIndex()
+                            : matchingPosCourse.normalizedSequence,
+                        name: matchingPosCourse.name,
+                    });
+
+                    order.selectCourse(createdCourse);
+                }
+            } else if (!matchingPosCourse && !isSelectedCourseDefault) {
+                order.selectCourse(selectedCourse);
+            } else {
+                const existingGenericCourse = order.findExistingCourse({
+                    name: genericCourseName,
+                });
+
+                if (existingGenericCourse) {
+                    createdCourse = existingGenericCourse;
+                    order.selectCourse(createdCourse);
+                } else {
+                    const existingCourseWithSameIndex = order.findExistingCourse({
+                        index: nextCourseIndex,
+                    });
+
+                    createdCourse = restaurantCourseModel.create({
+                        order_id: order,
+                        index: existingCourseWithSameIndex
+                            ? order.getNextCourseIndex()
+                            : nextCourseIndex,
+                        name: existingCourseWithSameIndex
+                            ? _t("Course ") + order.getNextCourseIndex()
+                            : genericCourseName,
+                    });
+
+                    order.selectCourse(createdCourse);
+                }
+            }
+        } else if (!matchingPosCourse && !isSelectedCourseDefault) {
+            order.selectCourse(selectedCourse);
+        } else if (existingCourseForProduct) {
+            order.selectCourse(existingCourseForProduct);
+        }
+
+        order.recomputeOrderData();
+
+        const initialLineCount = order.getOrderlines().length;
+
+        await super.addProductToOrder(product);
+
+        const finalLineCount = order.getOrderlines().length;
+
+        if (createdCourse && finalLineCount === initialLineCount) {
+            createdCourse.delete();
+        }
     },
 });
