@@ -66,10 +66,10 @@ class ChannelController(http.Controller):
     @http.route("/discuss/channel/members", methods=["POST"], type="jsonrpc", auth="public", readonly=True)
     @add_guest_to_context
     def discuss_channel_members(self, channel_id, known_member_ids):
-        channel = request.env["discuss.channel"].search([("id", "=", channel_id)])
+        channel = request.env["discuss.channel"].sudo().search([("id", "=", channel_id)])
         if not channel:
             raise NotFound()
-        unknown_members = self.env["discuss.channel.member"].search(
+        unknown_members = self.env["discuss.channel.member"].sudo().search(
             domain=[("id", "not in", known_member_ids), ("channel_id", "=", channel.id)],
             limit=100,
         )
@@ -86,7 +86,7 @@ class ChannelController(http.Controller):
     @http.route("/discuss/channel/messages", methods=["POST"], type="jsonrpc", auth="public")
     @add_guest_to_context
     def discuss_channel_messages(self, channel_id, fetch_params=None):
-        channel = request.env["discuss.channel"].search([("id", "=", channel_id)])
+        channel = request.env["discuss.channel"].sudo().search([("id", "=", channel_id)])
         if not channel:
             raise NotFound()
         domain = [
@@ -94,7 +94,7 @@ class ChannelController(http.Controller):
             ("model", "=", "discuss.channel"),
             ("message_type", "!=", "user_notification"),
         ]
-        res = request.env["mail.message"]._message_fetch(domain, **(fetch_params or {}))
+        res = request.env["mail.message"].sudo()._message_fetch(domain, **(fetch_params or {}))
         messages = res.pop("messages")
         if not request.env.user._is_public():
             messages.set_message_done()
