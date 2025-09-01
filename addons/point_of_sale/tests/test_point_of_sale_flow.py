@@ -579,91 +579,109 @@ class TestPointOfSaleFlow(CommonPosTest):
         self.tax_sale_a.refund_repartition_line_ids.filtered(
             lambda l: l.repartition_type == 'tax').write({'tag_ids': tags[3].ids})
 
-        with freeze_time('2020-01-01'):
-            order, _ = self.create_backend_pos_order({
-                'line_data': [
-                    {'product_id': self.twenty_dollars_with_15_excl.product_variant_id.id},
-                ],
-                'payment_data': [
-                    {'payment_method_id': self.bank_payment_method.id, 'amount': 23.0},
-                ],
-            })
-            self.pos_config_usd.current_session_id.action_pos_session_closing_control()
+        def _run_postponed_invoicing(storno=False):
+            with freeze_time('2020-01-01'):
+                self.env.company.account_storno = storno
 
-            # Check the closing entry.
-            closing_entry = order.session_move_id
-            self.assertRecordValues(closing_entry.line_ids.sorted(), [{
-                    'balance': -3.0,
+                order, _ = self.create_backend_pos_order({
+                    'line_data': [
+                        {'product_id': self.twenty_dollars_with_15_excl.product_variant_id.id},
+                    ],
+                    'payment_data': [
+                        {'payment_method_id': self.bank_payment_method.id, 'amount': 23.0},
+                    ],
+                })
+                self.pos_config_usd.current_session_id.action_pos_session_closing_control()
+
+                # Check the closing entry.
+                closing_entry = order.session_move_id
+                self.assertRecordValues(closing_entry.line_ids.sorted(), [{
+                        'balance': -3.0,
+                        'account_id': self.company_data['default_account_tax_sale'].id,
+                        'tax_ids': [],
+                        'tax_tag_ids': tags[1].ids,
+                        'tax_tag_invert': True,
+                        'reconciled': False,
+                    }, {
+                        'balance': -20.0,
+                        'account_id': self.company_data['default_account_revenue'].id,
+                        'tax_ids': self.tax_sale_a.ids,
+                        'tax_tag_ids': tags[0].ids,
+                        'tax_tag_invert': True,
+                        'reconciled': False,
+                    }, {
+                        'balance': 23.0,
+                        'account_id': self.company_data['default_account_receivable'].id,
+                        'tax_ids': [],
+                        'tax_tag_ids': [],
+                        'tax_tag_invert': False,
+                        'reconciled': True,
+                }])
+
+            with freeze_time('2020-01-03'):
+                order.partner_id = self.partner_adgu.id
+                order.action_pos_order_invoice()
+
+            # Check the reverse moves, one for the closing entry, one for the statement lines.
+            reverse_closing_entries = self.env['account.move'].search([
+                ('id', '!=', closing_entry.id),
+                ('company_id', '=', self.env.company.id),
+                ('statement_line_id', '=', False),
+                ('move_type', '=', 'entry'),
+                ('state', '=', 'posted'),
+            ])
+            self.assertRecordValues(reverse_closing_entries[0].line_ids.sorted(), [{
+                    'balance': 3.0,
+                    'debit': 3.0 if not storno else 0.0,
+                    'credit': 0.0 if not storno else -3.0,
                     'account_id': self.company_data['default_account_tax_sale'].id,
                     'tax_ids': [],
                     'tax_tag_ids': tags[1].ids,
                     'tax_tag_invert': True,
-                    'reconciled': False
+                    'reconciled': False,
                 }, {
-                    'balance': -20.0,
+                    'balance': 20.0,
+                    'debit': 20.0 if not storno else 0.0,
+                    'credit': 0.0 if not storno else -20.0,
                     'account_id': self.company_data['default_account_revenue'].id,
                     'tax_ids': self.tax_sale_a.ids,
                     'tax_tag_ids': tags[0].ids,
                     'tax_tag_invert': True,
-                    'reconciled': False
+                    'reconciled': False,
+                }, {
+                    'balance': -23.0,
+                    'debit': 0.0 if not storno else -23.0,
+                    'credit': 23.0 if not storno else 0.0,
+                    'account_id': self.company_data['default_account_receivable'].id,
+                    'tax_ids': [],
+                    'tax_tag_ids': [],
+                    'tax_tag_invert': False,
+                    'reconciled': True,
+            }])
+            if storno:
+                self.assertTrue(all(amount >= 0 for amount in reverse_closing_entries[1:].line_ids.mapped('debit') + reverse_closing_entries[1:].line_ids.mapped('credit')),
+                        "Non-reverse entries should have positive debit or credit amounts.")
+            else:
+                self.assertRecordValues(reverse_closing_entries[2].line_ids.sorted(), [{
+                    'balance': -23.0,
+                    'account_id': self.company_data['default_account_receivable'].id,
+                    'tax_ids': [],
+                    'tax_tag_ids': [],
+                    'tax_tag_invert': False,
+                    'reconciled': True,
                 }, {
                     'balance': 23.0,
                     'account_id': self.company_data['default_account_receivable'].id,
                     'tax_ids': [],
                     'tax_tag_ids': [],
                     'tax_tag_invert': False,
-                    'reconciled': True
-            }])
+                    'reconciled': True,
+                }])
 
-        with freeze_time('2020-01-03'):
-            order.partner_id = self.partner_adgu.id
-            order.action_pos_order_invoice()
-
-        # Check the reverse moves, one for the closing entry, one for the statement lines.
-        reverse_closing_entries = self.env['account.move'].search([
-            ('id', '!=', closing_entry.id),
-            ('company_id', '=', self.env.company.id),
-            ('statement_line_id', '=', False),
-            ('move_type', '=', 'entry'),
-            ('state', '=', 'posted'),
-        ])
-        self.assertRecordValues(reverse_closing_entries[0].line_ids.sorted(), [{
-                'balance': 3.0,
-                'account_id': self.company_data['default_account_tax_sale'].id,
-                'tax_ids': [],
-                'tax_tag_ids': tags[1].ids,
-                'tax_tag_invert': True,
-                'reconciled': False
-            }, {
-                'balance': 20.0,
-                'account_id': self.company_data['default_account_revenue'].id,
-                'tax_ids': self.tax_sale_a.ids,
-                'tax_tag_ids': tags[0].ids,
-                'tax_tag_invert': True,
-                'reconciled': False
-            }, {
-                'balance': -23.0,
-                'account_id': self.company_data['default_account_receivable'].id,
-                'tax_ids': [],
-                'tax_tag_ids': [],
-                'tax_tag_invert': False,
-                'reconciled': True
-        }])
-        self.assertRecordValues(reverse_closing_entries[2].line_ids.sorted(), [{
-                'balance': -23.0,
-                'account_id': self.company_data['default_account_receivable'].id,
-                'tax_ids': [],
-                'tax_tag_ids': [],
-                'tax_tag_invert': False,
-                'reconciled': True
-            }, {
-                'balance': 23.0,
-                'account_id': self.company_data['default_account_receivable'].id,
-                'tax_ids': [],
-                'tax_tag_ids': [],
-                'tax_tag_invert': False,
-                'reconciled': True
-        }])
+        with self.subTest():
+            _run_postponed_invoicing(False)
+        with self.subTest():
+            _run_postponed_invoicing(True)
 
     def test_sale_order_postponed_invoicing_anglosaxon(self):
         """ Test the flow of creating an invoice later, after the POS session has been closed and everything has been processed

@@ -157,8 +157,7 @@ class AccountMove(models.Model):
         default="entry",
     )
     is_storno = fields.Boolean(
-        compute='_compute_is_storno', store=True, readonly=False,
-        copy=False,
+        compute='_compute_is_storno', readonly=False, copy=False,
     )
     journal_id = fields.Many2one(
         'account.journal',
@@ -895,7 +894,10 @@ class AccountMove(models.Model):
     @api.depends('move_type')
     def _compute_is_storno(self):
         for move in self:
-            move.is_storno = move.is_storno or (move.move_type in ('out_refund', 'in_refund') and move.company_id.account_storno)
+            move.is_storno = move.is_storno or (
+                move.company_id.account_storno and (
+                    move.move_type in ('out_refund', 'in_refund')
+                ))
 
     @api.depends('company_id', 'invoice_filter_type_domain')
     def _compute_suitable_journal_ids(self):
@@ -5157,6 +5159,9 @@ class AccountMove(models.Model):
             Command.update(line.id, {
                 'balance': -line.balance,
                 'amount_currency': -line.amount_currency,
+                **({
+                    "is_storno": not line.is_storno,
+                    } if line.company_id.account_storno else {}),
             })
             for line in reverse_moves.line_ids
             if line.move_id.move_type == 'entry' or line.display_type == 'cogs'
