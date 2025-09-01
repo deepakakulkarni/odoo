@@ -170,6 +170,17 @@ class TestSaleProcess(HttpCaseWithUserDemo, WebsiteSaleCommon, HttpCaseWithWebsi
         })
         self.start_tour("/shop", 'google_analytics_add_to_cart')
 
+    def test_checkout_with_rewrite(self):
+        self.env['website.rewrite'].create({
+            'name': 'Test Cart Rename',
+            'redirect_type': '308',
+            'url_from': '/shop/cart',
+            'url_to': '/test/cart',
+        })
+        response = self.url_open('/shop/cart')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.url[-10:], '/test/cart')
+
     def test_update_same_address_billing_shipping_edit(self):
         ''' Phone field should be required when updating an adress for billing and shipping '''
         self.env['product.product'].create({
