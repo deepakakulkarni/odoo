@@ -418,10 +418,36 @@ class WithContext(HttpCase):
         self.assertIn(home_content, r.content)
 
         # Case 6: Wrong URL should fallback on first non "/" menu
+        Menu = self.env['website.menu']
+        home_menu = Menu.search([
+            ('website_id', '=', website.id),
+            ('url', '=', home_url),
+            ('parent_id', '=', website.menu_id.id),
+        ], limit=1) or Menu.create({
+            'name': "Home",
+            'url': home_url,
+            'website_id': website.id,
+            'parent_id': website.menu_id.id,
+            'sequence': 1,
+        })
+        contactus_menu = Menu.search([
+            ('website_id', '=', website.id),
+            ('url', '=', contactus_url),
+            ('parent_id', '=', website.menu_id.id),
+        ], limit=1) or Menu.create({
+            'name': "Contact us",
+            'url': contactus_url,
+            'website_id': website.id,
+            'parent_id': website.menu_id.id,
+            'sequence': 2,
+        })
+        home_menu.write({'sequence': 1, 'parent_id': website.menu_id.id})
+        contactus_menu.write({'sequence': 2, 'parent_id': website.menu_id.id})
+        top_children = website.menu_id.child_id.sorted('sequence')
+        self.assertGreaterEqual(len(top_children), 2, "Top menu should have at least Home and Contact us")
+        self.assertEqual(top_children[0], home_menu)
+        self.assertEqual(top_children[1], contactus_menu)
         website.homepage_url = '/unexisting'
-        home_menu.sequence = 1
-        self.assertEqual(website.menu_id.child_id[0], home_menu)
-        self.assertEqual(website.menu_id.child_id[1], contactus_menu)
         # ----------------------------------------------------------
         # / page exists | first menu  | second menu  |  homepage_url
         # ----------------------------------------------------------

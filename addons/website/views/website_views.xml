@@ -218,14 +218,6 @@
             <field name="tag">open_website_custom_menu</field>
         </record>
 
-        <record id="ir_actions_server_website_dashboard" model="ir.actions.server">
-            <field name="name">Website: Dashboard</field>
-            <field name="model_id" ref="website.model_website"/>
-            <field name="state">code</field>
-            <field name="code">action = model.action_dashboard_redirect()</field>
-            <field name="group_ids" eval="[(4, ref('base.group_user'))]"/>
-        </record>
-
         <record id="ir_actions_server_website_analytics" model="ir.actions.server">
             <field name="name">Website: Analytics</field>
             <field name="model_id" ref="website.model_website"/>
@@ -400,13 +392,6 @@
             name="Reporting"
             sequence="30"
             parent="website.menu_website_configuration"/>
-
-        <menuitem id="menu_website_dashboard"
-            name="eCommerce"
-            sequence="20"
-            parent="menu_reporting"
-            action="website.ir_actions_server_website_dashboard"
-            active="0"/>
 
         <menuitem id="menu_website_analytics"
             name="Analytics"

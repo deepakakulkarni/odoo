@@ -836,12 +836,6 @@ class Website(models.Model):
         request.session.pop(FISCAL_POSITION_SESSION_CACHE_KEY, None)
         request.session.pop(PRICELIST_SELECTED_SESSION_CACHE_KEY, None)
 
-    @api.model
-    def action_dashboard_redirect(self):
-        if self.env.user.has_group('sales_team.group_sale_salesman'):
-            return self.env['ir.actions.actions']._for_xml_id('website.backend_dashboard')
-        return super().action_dashboard_redirect()
-
     def get_suggested_controllers(self):
         suggested_controllers = super().get_suggested_controllers()
         suggested_controllers.append((_('eCommerce'), self.env['ir.http']._url_for('/shop'), 'website_sale'))
