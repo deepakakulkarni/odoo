@@ -209,6 +209,8 @@
             applyTo="`input[type='file']`"
             default="1"
             unit="'MB'"
+            max="67"
+            tooltip.translate="The max file size for upload is limited to 67MB"
         />
     </BuilderRow>
     <BuilderRow t-if="state.valueList">
