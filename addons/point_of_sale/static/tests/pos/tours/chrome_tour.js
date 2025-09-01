@@ -9,6 +9,7 @@ import * as Utils from "@point_of_sale/../tests/pos/tours/utils/common";
 import { refresh } from "@point_of_sale/../tests/generic_helpers/utils";
 import { registry } from "@web/core/registry";
 import { inLeftSide } from "@point_of_sale/../tests/pos/tours/utils/common";
+import * as PartnerList from "@point_of_sale/../tests/pos/tours/utils/partner_list_util";
 
 registry.category("web_tour.tours").add("ChromeTour", {
     steps: () =>
@@ -212,6 +213,7 @@ registry.category("web_tour.tours").add("test_cash_in_out", {
             CashMoveList.checkCashMoveShown("5"),
         ].flat(),
 });
+<<<<<<< d161f83b7ae15be60531103c1436bff7fa7e8594
 
 registry.category("web_tour.tours").add("test_zero_decimal_places_currency", {
     steps: () =>
@@ -226,3 +228,30 @@ registry.category("web_tour.tours").add("test_zero_decimal_places_currency", {
             ReceiptScreen.totalAmountContains("100"),
         ].flat(),
 });
+||||||| 91af64e2aad1e6237f7b5a28a154e3421c5f08df
+=======
+
+registry.category("web_tour.tours").add("test_click_all_orders_keep_customer", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            ProductScreen.clickPartnerButton(),
+            ProductScreen.clickCustomer("Partner Test 1"),
+            ProductScreen.clickPartnerButton(),
+            PartnerList.clickPartnerOptions("Partner Test 1"),
+            {
+                isActive: ["auto"],
+                trigger: "div.o_popover :contains('All Orders')",
+                content: "Check the popover opened",
+                run: "click",
+            },
+            Chrome.clickRegister(),
+            ProductScreen.isShown(),
+            {
+                content: "customer is selected",
+                trigger: ".product-screen .set-partner:contains('Partner Test 1')",
+            },
+        ].flat(),
+});
+>>>>>>> 2786ada4682460453a6f83df049dbc773285bad6
