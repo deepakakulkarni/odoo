@@ -13,6 +13,8 @@ class StockWarehouseOrderpoint(models.Model):
     bom_id = fields.Many2one(
         'mrp.bom', string='Bill of Materials', check_company=True,
         domain="[('type', '=', 'normal'), '&', '|', ('company_id', '=', company_id), ('company_id', '=', False), '|', ('product_id', '=', product_id), '&', ('product_id', '=', False), ('product_tmpl_id', '=', product_tmpl_id)]")
+    bom_id_placeholder = fields.Char(compute='_compute_bom_id_placeholder')
+    effective_bom_id = fields.Many2one('mrp.bom', search='_search_effective_bom_id', store=False, help='Either the Bill of Materials set directly or the one computed to be used by this replenishment')
     manufacturing_visibility_days = fields.Float(default=0.0, help="Visibility Days applied on the manufacturing routes.")
 
     def _get_replenishment_order_notification(self):
@@ -49,13 +51,51 @@ class StockWarehouseOrderpoint(models.Model):
             if 'manufacture' in orderpoint.rule_ids.mapped('action'):
                 orderpoint.allowed_replenishment_uom_ids += orderpoint.product_id.bom_ids.product_uom_id
 
-    @api.depends('route_id')
+    @api.onchange('bom_id')
+    def _set_new_route_from_bom(self):
+        for orderpoint in self:
+            if not orderpoint.route_id and orderpoint.bom_id:
+                orderpoint.route_id = self.env['stock.rule'].search([('action', '=', 'manufacture')])[0].route_id
+
+    @api.onchange('route_id')
+    def _clear_bom_if_no_route(self):
+        for orderpoint in self:
+            if not orderpoint.route_id:
+                orderpoint.bom_id = False
+
+    @api.depends('route_id', 'route_id_placeholder')
     def _compute_show_bom(self):
         manufacture_route = []
         for res in self.env['stock.rule'].search_read([('action', '=', 'manufacture')], ['route_id']):
             manufacture_route.append(res['route_id'][0])
         for orderpoint in self:
-            orderpoint.show_bom = orderpoint.route_id.id in manufacture_route
+            orderpoint.show_bom = (orderpoint.route_id.id in manufacture_route) or (orderpoint._get_default_route().id in manufacture_route)
+
+    @api.depends('route_id', 'route_id_placeholder')
+    def _compute_bom_id_placeholder(self):
+        for orderpoint in self:
+            default_bom = orderpoint._get_default_bom()
+            orderpoint.bom_id_placeholder = default_bom.display_name if default_bom else ''
+
+    def _get_default_bom(self):
+        self.ensure_one()
+        if self.show_bom:
+            return self._get_default_rule()._get_matching_bom(
+                self.product_id, self.company_id, {}
+            )
+        else:
+            return self.env['mrp.bom']
+
+    def _get_effective_bom(self):
+        self.ensure_one()
+        return self.bom_id if self.bom_id else self._get_default_bom()
+
+    def _search_effective_bom_id(self, operator, value):
+        boms = self.env['mrp.bom'].search([('id', operator, value)])
+        orderpoints = self.env['stock.warehouse.orderpoint'].search([]).filtered(
+            lambda orderpoint: orderpoint._get_effective_bom().id in boms
+        )
+        return [('id', 'in', orderpoints.ids)]
 
     def _compute_visibility_days(self):
         res = super()._compute_visibility_days()
@@ -156,18 +196,14 @@ class StockWarehouseOrderpoint(models.Model):
                         prod.product_qty, orderpoint.product_uom, round=False)
         return res
 
-    def _set_default_route_id(self):
+    def _get_default_route(self):
         route_ids = self.env['stock.rule'].search([
             ('action', '=', 'manufacture')
         ]).route_id
-        for orderpoint in self:
-            if not orderpoint.product_id.bom_ids:
-                continue
-            route_id = orderpoint.rule_ids.route_id & route_ids
-            if not route_id:
-                continue
-            orderpoint.route_id = route_id[0].id
-        return super()._set_default_route_id()
+        route_id = self.rule_ids.route_id & route_ids
+        if self.product_id.bom_ids and route_id:
+            return route_id[0]
+        return super()._get_default_route()
 
     def _prepare_procurement_values(self, date=False, group=False):
         values = super()._prepare_procurement_values(date=date, group=group)
