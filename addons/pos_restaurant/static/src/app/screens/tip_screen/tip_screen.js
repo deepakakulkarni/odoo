@@ -79,10 +79,24 @@ export class TipScreen extends Component {
         await this.pos.setTip(amount);
         order.state = "paid";
 
+<<<<<<< 6e781f113dc2145623e92f8292af0493f6154861:addons/pos_restaurant/static/src/app/screens/tip_screen/tip_screen.js
         const paymentline = this.pos.getOrder().payment_ids[0];
         paymentline.amount += amount;
+||||||| 0a5ecaaf57d0ef9bf9ff963ffdcf742d065b15f1:addons/pos_restaurant/static/src/app/tip_screen/tip_screen.js
+        const paymentline = this.pos.get_order().payment_ids[0];
+        paymentline.amount += amount;
+=======
+        const paymentline = this.pos.get_order().payment_ids[0];
+>>>>>>> 5e8768f035f29d1185146c04a3f41873e0c3272e:addons/pos_restaurant/static/src/app/tip_screen/tip_screen.js
         if (paymentline.payment_method_id.payment_terminal) {
+<<<<<<< 6e781f113dc2145623e92f8292af0493f6154861:addons/pos_restaurant/static/src/app/screens/tip_screen/tip_screen.js
             await paymentline.payment_method_id.payment_terminal.sendPaymentAdjust(
+||||||| 0a5ecaaf57d0ef9bf9ff963ffdcf742d065b15f1:addons/pos_restaurant/static/src/app/tip_screen/tip_screen.js
+            await paymentline.payment_method_id.payment_terminal.send_payment_adjust(
+=======
+            paymentline.amount += amount;
+            await paymentline.payment_method_id.payment_terminal.send_payment_adjust(
+>>>>>>> 5e8768f035f29d1185146c04a3f41873e0c3272e:addons/pos_restaurant/static/src/app/tip_screen/tip_screen.js
                 paymentline.uuid
             );
         }
@@ -90,12 +104,10 @@ export class TipScreen extends Component {
         const serializedTipLine = order.getSelectedOrderline().serialize({ orm: true });
         order.getSelectedOrderline().delete();
         const serverTipLine = await this.pos.data.create("pos.order.line", [serializedTipLine]);
-
-        await this.pos.data.call("pos.order", "set_tip", [
-            serverId,
-            serverTipLine[0].price_subtotal_incl,
-            paymentline.id,
-        ]);
+        await this.pos.data.write("pos.order", [serverId], {
+            is_tipped: true,
+            tip_amount: serverTipLine[0].price_subtotal_incl,
+        });
 
         this.goNextScreen();
     }
