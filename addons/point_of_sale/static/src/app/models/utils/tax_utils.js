@@ -69,7 +69,9 @@ export const getTaxesAfterFiscalPosition = (taxes, fiscalPosition, models) => {
 
     const newTaxIds = [];
     for (const tax of taxes) {
-        if (fiscalPosition.tax_map[tax.id]) {
+        if (fiscalPosition.tax_ids?.length == 0) {
+            newTaxIds.push(false);
+        } else if (fiscalPosition.tax_map[tax.id]) {
             for (const mapTaxId of fiscalPosition.tax_map[tax.id]) {
                 newTaxIds.push(mapTaxId);
             }
