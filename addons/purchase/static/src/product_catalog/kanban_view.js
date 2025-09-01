@@ -1,10 +1,10 @@
 import { registry } from "@web/core/registry";
 
-import { productCatalogKanbanView } from "@product/product_catalog/kanban_view";
+import { accountProductCatalogKanbanView } from "@account/components/product_catalog/kanban_view";
 import { PurchaseProductCatalogKanbanRenderer } from "./kanban_renderer.js";
 
 export const purchaseProductCatalogKanbanView = {
-    ...productCatalogKanbanView,
+    ...accountProductCatalogKanbanView,
     Renderer: PurchaseProductCatalogKanbanRenderer,
 };
 

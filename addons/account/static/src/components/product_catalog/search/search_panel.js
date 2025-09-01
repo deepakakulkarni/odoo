@@ -5,8 +5,8 @@ import { useBus } from '@web/core/utils/hooks';
 import { SearchPanel } from '@web/search/search_panel/search_panel';
 
 
-export class ProductCatalogSearchPanel extends SearchPanel {
-    static template = 'product.SearchPanel';
+export class AccountProductCatalogSearchPanel extends SearchPanel {
+    static template = 'account.SearchPanel';
 
     setup() {
         super.setup();
@@ -20,7 +20,12 @@ export class ProductCatalogSearchPanel extends SearchPanel {
 
         useBus(this.env.searchModel, 'section-line-count-change', this.updateSectionLineCount);
 
-        onWillStart(async () =>  await this.loadSections());
+        onWillStart(async () => await this.loadSections());
+    }
+
+    updateActiveValues() {
+        super.updateActiveValues();
+        this.state.sidebarExpanded ||= this.showSections;
     }
 
     get showSections() {

@@ -1325,6 +1325,13 @@ class SaleOrder(models.Model):
         new_default_data = self.env['sale.order.line']._get_product_catalog_lines_data()
         return {**default_data, **new_default_data}
 
+    def action_add_from_catalog(self):
+        res = super().action_add_from_catalog()
+        if res['context'].get('product_catalog_order_model') == 'sale.order':
+            kanban_view_id = self.env.ref('sale.product_view_kanban_catalog').id
+            res['views'][0] = (kanban_view_id, 'kanban')
+        return res
+
     def _get_action_add_from_catalog_extra_context(self):
         return {
             **super()._get_action_add_from_catalog_extra_context(),
@@ -2076,13 +2083,19 @@ class SaleOrder(models.Model):
                 res[product.id]['warning'] = product.sale_line_warn_msg
         return res
 
-    def _get_product_catalog_record_lines(self, product_ids, *, selected_section_id=False, **kwargs):
+    def _get_product_catalog_record_lines(self, product_ids, *, section_id=None, **kwargs):
         grouped_lines = defaultdict(lambda: self.env['sale.order.line'])
+        if section_id is None:
+            section_id = (
+                self.order_line[:1].section_line_id.id
+                if self.order_line[:1].display_type == 'line_section'
+                else False
+            )
         for line in self.order_line:
             if (
                 line.display_type
                 or line.product_id.id not in product_ids
-                or line.section_line_id.id != selected_section_id
+                or line.section_line_id.id != section_id
             ):
                 continue
             grouped_lines[line.product_id] |= line
@@ -2097,6 +2110,13 @@ class SaleOrder(models.Model):
         )
         return self._filter_product_documents(documents).sorted()
 
+    def _get_section_model_info(self):
+        """ Return the model name and parent field for the order lines.
+
+        :return: line_model, parent_field
+        """
+        return 'sale.order.line', 'order_id'
+
     def _filter_product_documents(self, documents):
         return documents.filtered(
             lambda document:
@@ -2105,19 +2125,16 @@ class SaleOrder(models.Model):
         )
 
     def _update_order_line_info(
-            self,
-            product_id,
-            quantity,
-            *,
-            selected_section_id=False,
+            self, product_id, quantity, *,
+            section_id=False,
             child_field='order_line',
-            **kwargs,
+            **kwargs
         ):
         """ Update sale order line information for a given product or create a
         new one if none exists yet.
         :param int product_id: The product, as a `product.product` id.
         :param int quantity: The quantity selected in the catalog.
-        :param int selected_section_id: The id of section selected in the catalog.
+        :param int section_id: The id of section selected in the catalog.
         :return: The unit price of the product, based on the pricelist of the
                  sale order and the quantity selected.
         :rtype: float
@@ -2125,7 +2142,7 @@ class SaleOrder(models.Model):
         request.update_context(catalog_skip_tracking=True)
         sol = self.order_line.filtered_domain([
             ('product_id', '=', product_id),
-            ('section_line_id', '=', selected_section_id),
+            ('section_line_id', '=', section_id),
         ])
         if sol:
             if quantity != 0:
@@ -2147,16 +2164,9 @@ class SaleOrder(models.Model):
                 'order_id': self.id,
                 'product_id': product_id,
                 'product_uom_qty': quantity,
-                'sequence': self._get_new_line_sequence(child_field, selected_section_id),
+                'sequence': self._get_new_line_sequence(child_field, section_id),
             })
         return sol.price_unit * (1-(sol.discount or 0.0)/100.0)
-
-    def _get_section_model_info(self):
-        """ Override of `product` to return the model name and parent field for the order lines.
-
-        :return: line_model, parent_field
-        """
-        return 'sale.order.line', 'order_id'
 
     #=== TOOLING ===#
 
