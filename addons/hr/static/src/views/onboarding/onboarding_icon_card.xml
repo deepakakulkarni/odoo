@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <t t-name="hr.OnboardingIconCard">
+        <div class="vstack mb-4">
+            <div class="col align-self-center">
+                <img t-att-src="props.iconPath" width="60" />
+            </div>
+            <small t-esc="props.label"/>
+        </div>
+    </t>
+</odoo>

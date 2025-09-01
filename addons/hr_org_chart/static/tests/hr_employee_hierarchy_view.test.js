@@ -24,6 +24,10 @@ class Employee extends models.Model {
         return false;
     }
 
+    has_demo_data() {
+        return true;
+    }
+
     _views = {
         hierarchy: `
             <hierarchy js_class="hr_employee_hierarchy">
