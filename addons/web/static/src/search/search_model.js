@@ -730,8 +730,15 @@ export class SearchModel extends EventBus {
 
         const getFieldDef = await this.makeGetFieldDef(this.resModel, constructTree(domain));
         const tree = treeFromDomain(domain, { distributeNot: !this.isDebugMode, getFieldDef });
+<<<<<<< 41fb65e2901678d63e27fecf54e31551cb31e5c7
         const trees =
             !tree.negate && tree.value === "&" && tree.children.length > 0 ? tree.children : [tree];
+||||||| 57f094dbd94d0feb766b441a3af9469a9ddcc846
+        const trees = !tree.negate && tree.value === "&" ? tree.children : [tree];
+=======
+        const containsChildren = !tree.negate && tree.type === "connector" && tree.value == "&";
+        const trees = containsChildren ? tree.children : [tree];
+>>>>>>> 972f7e71072b24bc3e1a18eea44d507b3240aedd
         const promises = trees.map(async (tree) => {
             const [description, tooltip] = await Promise.all([
                 this.getDomainTreeDescription(this.resModel, tree),
