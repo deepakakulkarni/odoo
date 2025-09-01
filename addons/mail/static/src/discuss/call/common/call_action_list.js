@@ -1,17 +1,17 @@
-import { Component, useRef } from "@odoo/owl";
+import { Component, onWillRender, useRef } from "@odoo/owl";
 
 import { isMobileOS } from "@web/core/browser/feature_detection";
-import { CallPopover } from "@mail/discuss/call/common/call_popover";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
-import { useCallActions } from "@mail/discuss/call/common/call_actions";
-import { CallActionButton } from "@mail/discuss/call/common/call_action_button";
+import { layoutCallActionIds, useCallActions } from "@mail/discuss/call/common/call_actions";
 import { usePopover } from "@web/core/popover/popover_hook";
 import { Tooltip } from "@web/core/tooltip/tooltip";
 import { CALL_PROMOTE_FULLSCREEN } from "@mail/discuss/call/common/thread_model_patch";
+import { ActionList } from "@mail/core/common/action_list";
+import { attClassObjectToString } from "@mail/utils/common/format";
 
 export class CallActionList extends Component {
-    static components = { CallPopover, CallActionButton };
+    static components = { ActionList };
     static props = ["thread", "compact?"];
     static template = "discuss.CallActionList";
 
@@ -25,6 +25,30 @@ export class CallActionList extends Component {
         this.root = useRef("root");
         this.popover = usePopover(Tooltip, {
             position: "top-middle",
+        });
+        onWillRender(() => {
+            const actions = this.callActions.actions.filter(
+                (action) => !layoutCallActionIds.includes(action.id)
+            );
+            this.quickActions = actions.slice(0, 4);
+            const moreActions = actions.slice(4);
+            this.actions = moreActions?.length
+                ? [
+                      ...this.quickActions,
+                      this.callActions.more({
+                          actions: moreActions,
+                          btnClass: () =>
+                              attClassObjectToString({
+                                  "o-discuss-CallActionList-pulse": this.isPromotingFullscreen,
+                              }),
+                          dropdownMenuClass: "m-0 mb-1",
+                          dropdownPosition: "top-end",
+                          icon: "oi oi-ellipsis-v",
+                          iconLarge: "oi oi-large oi-ellipsis-v",
+                          name: this.MORE,
+                      }),
+                  ]
+                : this.quickActions;
         });
     }
 

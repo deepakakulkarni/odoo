@@ -5,6 +5,7 @@ import { registry } from "@web/core/registry";
 import { SearchMessagesPanel } from "@mail/core/common/search_messages_panel";
 import { markEventHandled } from "@web/core/utils/misc";
 import { Action, UseActions } from "./action";
+import { MeetingChat } from "@mail/discuss/call/common/meeting_chat";
 
 export const threadActionsRegistry = registry.category("mail.thread/actions");
 
@@ -116,6 +117,19 @@ registerThreadAction("search-messages", {
     },
     toggle: true,
 });
+registerThreadAction("meeting-chat", {
+    actionPanelComponent: MeetingChat,
+    actionPanelComponentProps(component, action) {
+        return { close: () => action.close() };
+    },
+    condition: (component) => component.env.inMeetingView,
+    icon: "fa fa-fw fa-comments",
+    iconLarge: "fa fa-fw fa-lg fa-comments",
+    name: _t("Chat"),
+    panelOuterClass: "bg-100 border border-secondary",
+    sequence: 30,
+    toggle: true,
+});
 
 class ThreadAction extends Action {
     /** Determines whether this is a popover linked to this action. */
@@ -218,18 +232,6 @@ class ThreadAction extends Action {
         return typeof this.explicitDefinition.panelOuterClass === "function"
             ? this.explicitDefinition.panelOuterClass(this._component)
             : this.explicitDefinition.panelOuterClass;
-    }
-
-    get sequenceGroup() {
-        return typeof this.explicitDefinition.sequenceGroup === "function"
-            ? this.explicitDefinition.sequenceGroup(this._component)
-            : this.explicitDefinition.sequenceGroup;
-    }
-
-    get sequenceQuick() {
-        return typeof this.explicitDefinition.sequenceQuick === "function"
-            ? this.explicitDefinition.sequenceQuick(this._component)
-            : this.explicitDefinition.sequenceQuick;
     }
 
     /** Determines whether this action is a one time effect or can be toggled (on or off). */

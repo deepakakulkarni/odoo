@@ -12,7 +12,13 @@ import {
 } from "@mail/../tests/mail_test_helpers";
 import { describe, expect, test } from "@odoo/hoot";
 import { disableAnimations } from "@odoo/hoot-mock";
-import { Command, getService, serverState, withUser } from "@web/../tests/web_test_helpers";
+import {
+    Command,
+    contains as webContains,
+    getService,
+    serverState,
+    withUser,
+} from "@web/../tests/web_test_helpers";
 
 import { rpc } from "@web/core/network/rpc";
 
@@ -115,9 +121,12 @@ test("deleted message should not show parent message reference and mentions", as
     await start();
     await openDiscuss(channelId);
     await contains(".o-mail-MessageInReply", { text: "Parent Message" });
-    await click("[title='Expand']", {
-        parent: [".o-mail-Message:has(.o-mail-Message-bubble.o-orange)", { text: "reply message" }],
-    });
+    await webContains(
+        ".o-mail-Message:has(.o-mail-Message-bubble.o-orange):contains('reply message')"
+    ).hover();
+    await webContains(
+        ".o-mail-Message:has(.o-mail-Message-bubble.o-orange):contains('reply message') [title='Expand']"
+    ).click();
     await click(".o-mail-Message-moreMenu .o-dropdown-item:contains(Delete)");
     await click(".o_dialog button:contains(Delete)");
     await contains(".o-mail-Message:not(:has(.o-mail-Message-bubble.o-orange))", {
