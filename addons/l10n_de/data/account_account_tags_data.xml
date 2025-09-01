@@ -410,6 +410,11 @@
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">46</field>
                                             </record>
+                                            <record id="tax_report_de_tag_47_tag" model="account.report.expression">
+                                                <field name="label">tax</field>
+                                                <field name="engine">tax_tags</field>
+                                                <field name="formula">47</field>
+                                            </record>
                                         </field>
                                     </record>
                                     <record id="tax_report_de_tag_73" model="account.report.line">
@@ -426,6 +431,11 @@
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">73</field>
                                             </record>
+                                            <record id="tax_report_de_tag_74_tag" model="account.report.expression">
+                                                <field name="label">tax</field>
+                                                <field name="engine">tax_tags</field>
+                                                <field name="formula">74</field>
+                                            </record>
                                         </field>
                                     </record>
                                     <record id="tax_report_de_tag_84" model="account.report.line">
@@ -438,6 +448,11 @@
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">84</field>
                                             </record>
+                                            <record id="tax_report_de_tag_85_tag" model="account.report.expression">
+                                                <field name="label">tax</field>
+                                                <field name="engine">tax_tags</field>
+                                                <field name="formula">85</field>
+                                            </record>
                                         </field>
                                     </record>
                                 </field>
@@ -446,6 +461,11 @@
                                         <field name="label">base</field>
                                         <field name="engine">aggregation</field>
                                         <field name="formula">DE_46.base + DE_73.base + DE_84.base</field>
+                                    </record>
+                                    <record id="tax_report_de_tag_46_tax_agg" model="account.report.expression">
+                                        <field name="label">tax</field>
+                                        <field name="engine">aggregation</field>
+                                        <field name="formula">DE_46.tax + DE_73.tax + DE_84.tax</field>
                                     </record>
                                 </field>
                             </record>
@@ -532,64 +552,6 @@
                         <field name="name@de">Anmeldung der Umsatzsteuer-Vorauszahlung</field>
                         <field name="code">AGG_DE_17_TAX</field>
                         <field name="children_ids">
-                            <record id="tax_report_de_tax_tag_46" model="account.report.line">
-                                <field name="name">Recipient of the service as the person liable to pay tax</field>
-                                <field name="name@de">Leistungsempfanger als Steuerschuldner</field>
-                                <field name="code">AGG_DE_46_TAX</field>
-                                <field name="children_ids">
-                                    <record id="tax_report_de_tag_47" model="account.report.line">
-                                        <field name="name">other taxable supplies by a trader established in the rest of
-                                            the Community
-                                        </field>
-                                        <field name="name@de">Steuerpflichtige sonstige Leistungen eines im übrigen
-                                            Gemeinschaftsgebietansässigen Unternehmers
-                                        </field>
-                                        <field name="code">DE_47</field>
-                                        <field name="expression_ids">
-                                            <record id="tax_report_de_tag_47_tag" model="account.report.expression">
-                                                <field name="label">base</field>
-                                                <field name="engine">tax_tags</field>
-                                                <field name="formula">47</field>
-                                            </record>
-                                        </field>
-                                    </record>
-                                    <record id="tax_report_de_tag_74" model="account.report.line">
-                                        <field name="name">supplies of goods transferred by way of security and
-                                            transactions falling under the GrEStG
-                                        </field>
-                                        <field name="name@de">Lieferungen sicherungsübereigneter Gegenstände und
-                                            Umsätze, die unter das GrEStG fallen
-                                        </field>
-                                        <field name="code">DE_74</field>
-                                        <field name="expression_ids">
-                                            <record id="tax_report_de_tag_74_tag" model="account.report.expression">
-                                                <field name="label">base</field>
-                                                <field name="engine">tax_tags</field>
-                                                <field name="formula">74</field>
-                                            </record>
-                                        </field>
-                                    </record>
-                                    <record id="tax_report_de_tag_85" model="account.report.line">
-                                        <field name="name">other benefits</field>
-                                        <field name="name@de">Andere Leistungen</field>
-                                        <field name="code">DE_85</field>
-                                        <field name="expression_ids">
-                                            <record id="tax_report_de_tag_85_tag" model="account.report.expression">
-                                                <field name="label">base</field>
-                                                <field name="engine">tax_tags</field>
-                                                <field name="formula">85</field>
-                                            </record>
-                                        </field>
-                                    </record>
-                                </field>
-                                <field name="expression_ids">
-                                    <record id="tax_report_de_tax_tag_46_base_agg" model="account.report.expression">
-                                        <field name="label">base</field>
-                                        <field name="engine">aggregation</field>
-                                        <field name="formula">DE_47.base + DE_74.base + DE_85.base</field>
-                                    </record>
-                                </field>
-                            </record>
                             <record id="tax_report_de_tax_tag_55" model="account.report.line">
                                 <field name="name">Deductible input tax amounts</field>
                                 <field name="name@de">Abziehbare Vorsteuerbetrage</field>
@@ -602,7 +564,7 @@
                                         <field name="code">DE_66</field>
                                         <field name="expression_ids">
                                             <record id="tax_report_de_tag_66_tag" model="account.report.expression">
-                                                <field name="label">base</field>
+                                                <field name="label">tax</field>
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">66</field>
                                             </record>
@@ -618,7 +580,7 @@
                                         <field name="code">DE_61</field>
                                         <field name="expression_ids">
                                             <record id="tax_report_de_tag_61_tag" model="account.report.expression">
-                                                <field name="label">base</field>
+                                                <field name="label">tax</field>
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">61</field>
                                             </record>
@@ -630,7 +592,7 @@
                                         <field name="code">DE_62</field>
                                         <field name="expression_ids">
                                             <record id="tax_report_de_tag_62_tag" model="account.report.expression">
-                                                <field name="label">base</field>
+                                                <field name="label">tax</field>
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">62</field>
                                             </record>
@@ -645,7 +607,7 @@
                                         <field name="code">DE_67</field>
                                         <field name="expression_ids">
                                             <record id="tax_report_de_tag_67_tag" model="account.report.expression">
-                                                <field name="label">base</field>
+                                                <field name="label">tax</field>
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">67</field>
                                             </record>
@@ -661,7 +623,7 @@
                                         <field name="code">DE_63</field>
                                         <field name="expression_ids">
                                             <record id="tax_report_de_tag_63_tag" model="account.report.expression">
-                                                <field name="label">base</field>
+                                                <field name="label">tax</field>
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">63</field>
                                             </record>
@@ -677,7 +639,7 @@
                                         <field name="code">DE_59</field>
                                         <field name="expression_ids">
                                             <record id="tax_report_de_tag_59_tag" model="account.report.expression">
-                                                <field name="label">base</field>
+                                                <field name="label">tax</field>
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">59</field>
                                             </record>
@@ -689,7 +651,7 @@
                                         <field name="code">DE_64</field>
                                         <field name="expression_ids">
                                             <record id="tax_report_de_tag_64_tag" model="account.report.expression">
-                                                <field name="label">base</field>
+                                                <field name="label">tax</field>
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">64</field>
                                             </record>
@@ -697,11 +659,11 @@
                                     </record>
                                 </field>
                                 <field name="expression_ids">
-                                    <record id="tax_report_de_tax_tag_55_base_agg" model="account.report.expression">
-                                        <field name="label">base</field>
+                                    <record id="tax_report_de_tax_tag_55_tax_agg" model="account.report.expression">
+                                        <field name="label">tax</field>
                                         <field name="engine">aggregation</field>
-                                        <field name="formula">DE_66.base + DE_61.base + DE_62.base + DE_67.base +
-                                            DE_63.base + DE_64.base + DE_59.base
+                                        <field name="formula">DE_66.tax + DE_61.tax + DE_62.tax + DE_67.tax +
+                                            DE_63.tax + DE_64.tax + DE_59.tax
                                         </field>
                                     </record>
                                 </field>
@@ -721,7 +683,7 @@
                                         <field name="code">DE_65</field>
                                         <field name="expression_ids">
                                             <record id="tax_report_de_tag_65_tag" model="account.report.expression">
-                                                <field name="label">base</field>
+                                                <field name="label">tax</field>
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">65</field>
                                             </record>
@@ -736,7 +698,7 @@
                                         <field name="code">DE_69</field>
                                         <field name="expression_ids">
                                             <record id="tax_report_de_tag_69_tag" model="account.report.expression">
-                                                <field name="label">base</field>
+                                                <field name="label">tax</field>
                                                 <field name="engine">tax_tags</field>
                                                 <field name="formula">69</field>
                                             </record>
@@ -744,10 +706,10 @@
                                     </record>
                                 </field>
                                 <field name="expression_ids">
-                                    <record id="tax_report_de_tax_tag_64_base_agg" model="account.report.expression">
-                                        <field name="label">base</field>
+                                    <record id="tax_report_de_tax_tag_64_tax_agg" model="account.report.expression">
+                                        <field name="label">tax</field>
                                         <field name="engine">aggregation</field>
-                                        <field name="formula">DE_65.base + DE_69.base</field>
+                                        <field name="formula">DE_65.tax + DE_69.tax</field>
                                     </record>
                                 </field>
                             </record>
@@ -761,7 +723,7 @@
                                 <field name="code">DE_39</field>
                                 <field name="expression_ids">
                                     <record id="tax_report_de_tag_39_tag" model="account.report.expression">
-                                        <field name="label">base</field>
+                                        <field name="label">tax</field>
                                         <field name="engine">tax_tags</field>
                                         <field name="formula">39</field>
                                     </record>
@@ -773,7 +735,7 @@
                                 <field name="code">DE_83</field>
                                 <field name="expression_ids">
                                     <record id="tax_report_de_tag_83_tag" model="account.report.expression">
-                                        <field name="label">base</field>
+                                        <field name="label">tax</field>
                                         <field name="engine">tax_tags</field>
                                         <field name="formula">83</field>
                                     </record>
@@ -781,21 +743,19 @@
                             </record>
                         </field>
                         <field name="expression_ids">
-                            <record id="tax_report_de_tax_tag_17_base_agg" model="account.report.expression">
-                                <field name="label">base</field>
+                            <record id="tax_report_de_tax_tag_17_tax_agg" model="account.report.expression">
+                                <field name="label">tax</field>
                                 <field name="engine">aggregation</field>
-                                <field name="formula">AGG_DE_18.tax + AGG_DE_46_TAX.base - AGG_DE_55_TAX.base +
-                                    AGG_DE_64_TAX.base + DE_39.base + DE_83.base
-                                </field>
+                                <field name="formula">AGG_DE_18.tax + AGG_DE_46.tax - AGG_DE_55_TAX.tax + AGG_DE_64_TAX.tax + DE_39.tax + DE_83.tax</field>
                             </record>
                         </field>
                     </record>
                 </field>
                 <field name="expression_ids">
-                    <record id="tax_report_de_tag_02_base_agg" model="account.report.expression">
-                        <field name="label">base</field>
+                    <record id="tax_report_de_tag_02_tax_agg" model="account.report.expression">
+                        <field name="label">tax</field>
                         <field name="engine">aggregation</field>
-                        <field name="formula">AGG_DE_17_TAX.base</field>
+                        <field name="formula">AGG_DE_17_TAX.tax</field>
                     </record>
                 </field>
             </record>
@@ -812,7 +772,7 @@
                         <field name="code">50</field>
                         <field name="expression_ids">
                             <record id="tax_report_de_tag_50_tag" model="account.report.expression">
-                                <field name="label">base</field>
+                                <field name="label">tax</field>
                                 <field name="engine">tax_tags</field>
                                 <field name="formula">50</field>
                             </record>
@@ -824,7 +784,7 @@
                         <field name="code">37</field>
                         <field name="expression_ids">
                             <record id="tax_report_de_tag_37_74_tag" model="account.report.expression">
-                                <field name="label">base</field>
+                                <field name="label">tax</field>
                                 <field name="engine">tax_tags</field>
                                 <field name="formula">37</field>
                             </record>
