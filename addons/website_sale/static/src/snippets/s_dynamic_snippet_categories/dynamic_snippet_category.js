@@ -1,4 +1,3 @@
-import { _t } from '@web/core/l10n/translation';
 import { registry } from '@web/core/registry';
 import { utils as uiUtils } from '@web/core/ui/ui_service';
 import { DynamicSnippet } from '@website/snippets/s_dynamic_snippet/dynamic_snippet';
@@ -28,7 +27,7 @@ export class DynamicSnippetCategory extends DynamicSnippet {
         nodeData.customTemplateData = JSON.stringify({
             size: SIZE_CONFIG[nodeData.size].span,
             alignmentClass: ALIGNMENT_CLASSES_MAPPING[nodeData.alignment],
-            buttonText: _t(nodeData.button),
+            buttonText: nodeData.button,
             colSpanTwo: colSpanTwo,
             includeParent: nodeData.parentCategoryId && nodeData.showParent,
             parentCategoryId: parseInt(nodeData.parentCategoryId),

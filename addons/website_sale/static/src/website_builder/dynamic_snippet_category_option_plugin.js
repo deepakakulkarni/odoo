@@ -1,6 +1,7 @@
 import { Plugin } from '@html_editor/plugin';
 import { withSequence } from '@html_editor/utils/resource';
 import { BuilderAction } from '@html_builder/core/builder_action';
+import { _t } from '@web/core/l10n/translation';
 import { registry } from '@web/core/registry';
 import { DEVICE_VISIBILITY } from '@website/builder/option_sequence';
 import {
@@ -41,7 +42,7 @@ export class DynamicSnippetCategoryOptionPlugin extends Plugin {
                 ['rounded', 2],
                 ['gap', 2],
                 ['size', 'medium'],
-                ['button', 'Explore Now'],
+                ['button', _t('Explore Now')],
                 ['alignment', 'center'],
             ]) {
                 setDatasetIfUndefined(snippetEl, optionName, value);
