@@ -65,8 +65,13 @@ class IrHttp(models.AbstractModel):
 
     def webclient_rendering_context(self):
         return {
+            'color_scheme': self.__class__.color_scheme(),
             'session_info': self.session_info(),
         }
+
+    @classmethod
+    def color_scheme(cls):
+        return "light"
 
     @api.model
     def lazy_session_info(self):

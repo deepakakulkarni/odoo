@@ -452,6 +452,7 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
                     "voice_active_duration": 200,
                     "volumes": [("ADD", [])],
                     "embedded_actions_config_ids": {},
+                    "color_scheme": "light",
                 },
             },
         }
