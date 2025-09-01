@@ -202,9 +202,11 @@ export class MassMailingWysiwyg extends Wysiwyg {
     _getEditorOptions() {
         const [powerboxItems, powerboxCategories] = this._getSnippetsPowerboxItems();
         const options = super._getEditorOptions(...arguments);
+        const direction = options.document.body.matches(".o_rtl") ? "rtl" : "ltr" ;
         const finalOptions = {
             ...options,
             autoActivateContentEditable: false,
+            direction: direction,
             allowCommandVideo: false,
             powerboxItems: [...(options.powerboxItems || []), ...powerboxItems],
             powerboxCategories,
