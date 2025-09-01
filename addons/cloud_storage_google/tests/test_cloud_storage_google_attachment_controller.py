@@ -53,11 +53,13 @@ class TestCloudStorageAttachmentController(HttpCaseWithUserDemo, TestCloudStorag
                                     "name": "__init__.py",
                                     "ownership_token": attachment._get_ownership_token(),
                                     "raw_access_token": attachment._get_raw_access_token(),
+                                    "thumbnail_access_token": attachment._get_thumbnail_token(),
                                     "res_name": False,
                                     "thread": False,
                                     "voice": False,
                                     "type": "cloud_storage",
                                     "url": "[url]",
+                                    "has_thumbnail": False,
                                 }
                             ],
                         },
