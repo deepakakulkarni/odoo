@@ -706,6 +706,22 @@ class MailComposeMessage(models.TransientModel):
         self._action_schedule_message()
         return {'type': 'ir.actions.act_window_close'}
 
+    def _prepare_schedule_message_post_values(self, post_values):
+        """ Override this method to add additional values to the 'mail.scheduled.message' record creation.
+            This is useful for custom modules that need to add specific fields to the scheduled message.
+            :param post_values: dict of post values to be used for the scheduled message
+            :return: dict of additional values to be added to the scheduled message creation
+        """
+        return {
+            'attachment_ids': post_values.pop('attachment_ids'),
+            'author_id': post_values.pop('author_id'),
+            'body': post_values.pop('body'),
+            'partner_ids': post_values.pop('partner_ids'),
+            'scheduled_date': post_values.pop('scheduled_date'),
+            'subject': post_values.pop('subject'),
+            'notification_parameters': json.dumps(post_values),  # last to not include popped post_values
+        }
+
     def _action_schedule_message(self):
         """ Create a 'scheduled message' to be posted automatically later. """
         # currently only allowed in mono-comment mode
@@ -722,18 +738,12 @@ class MailComposeMessage(models.TransientModel):
             if not post_values['scheduled_date']:
                 raise UserError(_("A scheduled date is needed to schedule a message"))
             create_values.append({
-                'attachment_ids': post_values.pop('attachment_ids'),
-                'author_id': post_values.pop('author_id'),
-                'body': post_values.pop('body'),
+                **wizard._prepare_schedule_message_post_values(post_values),
                 'composition_comment_option': wizard.composition_comment_option,
                 'is_note': wizard.subtype_is_log,
                 'model': wizard.model,
-                'partner_ids': post_values.pop('partner_ids'),
                 'res_id': res_id,
-                'scheduled_date': post_values.pop('scheduled_date'),
                 'send_context': cleaned_ctx,
-                'subject': post_values.pop('subject'),
-                'notification_parameters': json.dumps(post_values),  # last to not include popped post_values
             })
         return self.env['mail.scheduled.message'].create(create_values)
 

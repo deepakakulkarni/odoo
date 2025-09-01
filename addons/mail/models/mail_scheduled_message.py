@@ -167,6 +167,21 @@ class MailScheduledMessage(models.Model):
         else:
             raise UserError(_("You are not allowed to send this scheduled message"))
 
+    def _prepare_message_post_values(self, scheduled_message):
+        """ Method to override in order to add custom parameters that can be used
+            when posting the scheduled messages.
+        """
+        notification_parameters_whitelist = self._notification_parameters_whitelist()
+        return {
+            'attachment_ids': list(scheduled_message.attachment_ids.ids),
+            'author_id': scheduled_message.author_id.id,
+            'subject': scheduled_message.subject,
+            'body': scheduled_message.body,
+            'partner_ids': list(scheduled_message.partner_ids.ids),
+            'subtype_xmlid': 'mail.mt_note' if scheduled_message.is_note else 'mail.mt_comment',
+            **{k: v for k, v in json.loads(scheduled_message.notification_parameters or '{}').items() if k in notification_parameters_whitelist},
+        }
+
     def _post_message(self, raise_exception=True):
         """ Post the scheduled messages.
             They are posted using their creator as user so that one can check that the creator has
@@ -176,7 +191,6 @@ class MailScheduledMessage(models.Model):
             instead of raising an error, and send a notification to the author about the failure.
             This is useful when scheduled messages are sent from the _post_messages_cron.
         """
-        notification_parameters_whitelist = self._notification_parameters_whitelist()
         auto_commit = not modules.module.current_test
         for scheduled_message in self:
             message_creator = scheduled_message.create_uid
@@ -184,15 +198,7 @@ class MailScheduledMessage(models.Model):
                 scheduled_message.with_user(message_creator)._check()
                 self.env[scheduled_message.model].browse(scheduled_message.res_id).with_context(
                         clean_context(scheduled_message.send_context or {})
-                    ).with_user(message_creator).message_post(
-                    attachment_ids=list(scheduled_message.attachment_ids.ids),
-                    author_id=scheduled_message.author_id.id,
-                    subject=scheduled_message.subject,
-                    body=scheduled_message.body,
-                    partner_ids=list(scheduled_message.partner_ids.ids),
-                    subtype_xmlid='mail.mt_note' if scheduled_message.is_note else 'mail.mt_comment',
-                    **{k: v for k, v in json.loads(scheduled_message.notification_parameters or '{}').items() if k in notification_parameters_whitelist},
-                )
+                    ).with_user(message_creator).message_post(**self._prepare_message_post_values(scheduled_message))
                 if auto_commit:
                     self.env.cr.commit()
             except Exception:
