@@ -216,7 +216,7 @@ Options:
             <div>
                 <h6 class="text-uppercase pb-2 mb-4 border-bottom fw-bold">Follow Us</h6>
             </div>
-            <t t-snippet-call="website.s_social_media"/>
+            <t t-call="website.s_social_media"/>
 
             <t t-call="website_mail.follow" t-if="blog">
                 <t t-set="email" t-value="user_id.email"/>

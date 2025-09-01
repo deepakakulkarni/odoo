@@ -29,9 +29,9 @@ export class AnimateOptionPlugin extends Plugin {
         builder_options: [
             withSequence(ANIMATE, {
                 OptionComponent: AnimateOption,
-                selector: ".o_animable, section .row > div, img, .fa, .btn",
+                selector: ".o_animable, section .row > div, img, .fa, .btn, .s_social_media, .s_share",
                 exclude:
-                    "[data-oe-xpath], .o_not-animable, .s_col_no_resize.row > div, .s_col_no_resize",
+                    "[data-oe-xpath], .o_not-animable, .s_col_no_resize.row > div, .s_col_no_resize, .s_social_media i.fa",
                 props: this.animateOptionProps,
                 // todo: to implement
                 // textSelector: ".o_animated_text",
