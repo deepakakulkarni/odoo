@@ -60,6 +60,7 @@ class L10nInTestInvoicingCommon(AccountTestInvoicingCommon):
         })
 
         cls.partner_b.write({
+            'name': "Partner Inter State",
             'vat': '27DJMPM8965E1ZE',
             'state_id': cls.state_in_mh.id,
             'country_id': cls.country_in.id,
