@@ -33,6 +33,9 @@ class HrIndividualSkillMixin(models.AbstractModel):
         """
         return []
 
+    def _active_certificate_behavior(self):
+        return True
+
     def _default_skill_type_id(self):
         if self.env.context.get('certificate_skill', False):
             return self.env['hr.skill.type'].search([('is_certification', '=', True)], limit=1)
@@ -103,6 +106,9 @@ class HrIndividualSkillMixin(models.AbstractModel):
             raise ValidationError(error_msg)
 
     def _get_overlapping_individual_skill(self, vals_list):
+        # If special_certification_behavior, the overlapping constraint on a certificate is released:
+        # two certificates are overlapping each other if they have the same skill_id, valid_from and valid_to
+        special_certification_behavior = self._active_certificate_behavior()
         matching_skill_domain = Domain.FALSE
         overlapping_dict = defaultdict(list)
         certification_dict = defaultdict(list)
@@ -114,7 +120,7 @@ class HrIndividualSkillMixin(models.AbstractModel):
                 Domain("id", "!=", individual_skill_vals['id']),
             ])
 
-            if individual_skill_vals['is_certification']:
+            if individual_skill_vals['is_certification'] and special_certification_behavior:
                 ind_domain = Domain.AND([
                     ind_domain,
                     Domain("skill_level_id.id", "=", individual_skill_vals['skill_level_id']),
@@ -159,7 +165,7 @@ class HrIndividualSkillMixin(models.AbstractModel):
             matching_skill_domain = Domain.OR([matching_skill_domain, ind_domain])
         matching_individual_skills = self.env[self._name].search(matching_skill_domain)
         for matching_ind_skill in matching_individual_skills:
-            if matching_ind_skill.is_certification:
+            if matching_ind_skill.is_certification and special_certification_behavior:
                 similar_certifications = certification_dict.get((
                     matching_ind_skill[self._linked_field_name()].id,
                     matching_ind_skill.skill_id.id,
@@ -308,57 +314,64 @@ class HrIndividualSkillMixin(models.AbstractModel):
         @param {List[vals]} vals_list: list of right leaf of CREATE commands
         @return {List[COMMANDS]} List of CREATE, WRITE, UNLINK commands
         """
+        # If special_certification_behavior, the overlapping constraint on a certificate is released:
+        # two certificates are overlapping each other if they have the same skill_id, valid_from and valid_to.
+        special_certification_behavior = self._active_certificate_behavior()
         seen_skills = set()
         skills_to_archive = self.env[self._name]
         vals_to_return = []
 
-        # Retrieve all no expired regular skills and all certification related to the linked_field and skill in vals_list
-        existing_skills_domain = Domain.AND(
+        # Retrieve all no expired regular skills
+        existing_skills_domain = Domain.OR(
             [
-                Domain.OR(
+                Domain.AND(
                     [
-                        Domain.AND(
-                            [
-                                Domain(f"{self._linked_field_name()}", "=", vals.get(self._linked_field_name(), False)),
-                                Domain("skill_id", "=", vals.get("skill_id", False)),
-                            ]
-                        )
-                        for vals in vals_list
+                        Domain(f"{self._linked_field_name()}", "=", vals.get(self._linked_field_name(), False)),
+                        Domain("skill_id", "=", vals.get("skill_id", False)),
                     ]
-                ),
-                Domain.OR(
-                    [
-                        Domain("valid_to", "=", False),
-                        Domain("valid_to", ">=", fields.Date.today()),
-                        Domain("is_certification", "=", True),
-                    ]
-                ),
+                )
+                for vals in vals_list
             ]
         )
+        if special_certification_behavior:
+            # and all certification related to the linked_field and skill in vals_list
+            existing_skills_domain = Domain.AND(
+                [
+                    existing_skills_domain,
+                    Domain.OR(
+                        [
+                            Domain("valid_to", "=", False),
+                            Domain("valid_to", ">=", fields.Date.today()),
+                            Domain("is_certification", "=", True),
+                        ]
+                    ),
+                ]
+            )
 
         existing_skills = self.env[self._name].search(existing_skills_domain)
         existing_skills_grouped = existing_skills.grouped(
             lambda skill: (skill[self._linked_field_name()].id, skill.skill_id.id)
         )
 
-        existing_certifications = existing_skills.filtered(lambda s: s.is_certification)
-        certification_set = {}
-        for cert in existing_certifications:
-            key = (
-                cert[self._linked_field_name()].id,
-                cert.skill_id.id,
-                cert.skill_level_id.id,
-                fields.Date.from_string(cert.valid_from),
-                fields.Date.from_string(cert.valid_to),
-            )
-            certification_set[key] = cert
+        if special_certification_behavior:
+            existing_certifications = existing_skills.filtered(lambda s: s.is_certification)
+            certification_set = {}
+            for cert in existing_certifications:
+                key = (
+                    cert[self._linked_field_name()].id,
+                    cert.skill_id.id,
+                    cert.skill_level_id.id,
+                    fields.Date.from_string(cert.valid_from),
+                    fields.Date.from_string(cert.valid_to),
+                )
+                certification_set[key] = cert
 
-        certification_types = set(
-            self.env["hr.skill.type"]
-            .browse([vals["skill_type_id"] for vals in vals_list])
-            .filtered("is_certification")
-            .ids
-        )
+            certification_types = set(
+                self.env["hr.skill.type"]
+                .browse([vals["skill_type_id"] for vals in vals_list])
+                .filtered("is_certification")
+                .ids
+            )
         for vals in vals_list:
             individual_skill_id = vals.get(self._linked_field_name(), False)
             skill_id = vals["skill_id"]
@@ -366,7 +379,11 @@ class HrIndividualSkillMixin(models.AbstractModel):
             skill_level_id = vals["skill_level_id"]
             valid_from = fields.Date.from_string(vals.get("valid_from"))
             valid_to = fields.Date.from_string(vals.get("valid_to"))
-            is_certificate = skill_type_id in certification_types
+
+            if special_certification_behavior:
+                is_certificate = skill_type_id in certification_types
+            else:
+                is_certificate = False
 
             skill_key = (individual_skill_id, skill_id, valid_from, valid_to)
 

@@ -34,49 +34,51 @@ class HrJob(models.Model):
         'res.partner', "Job Location", default=_default_address_id,
         domain=lambda self: self._address_id_domain(), tracking=True,
         help="Select the location where the applicant will work. Addresses listed here are defined on the company's contact information.")
-    application_ids = fields.One2many('hr.applicant', 'job_id', "Job Applications")
-    application_count = fields.Integer(compute='_compute_application_count', string="Application Count")
+    application_ids = fields.One2many('hr.applicant', 'job_id', "Job Applications", groups="hr.group_hr_user")
+    application_count = fields.Integer(compute='_compute_application_count', string="Application Count", groups="hr.group_hr_user")
     open_application_count = fields.Integer(compute='_compute_open_application_count', string="Open Application Count",
-                                            help="Number of applications that are still ongoing (not hired or refused)")
-    all_application_count = fields.Integer(compute='_compute_all_application_count', string="All Application Count")
+    groups="hr.group_hr_user", help="Number of applications that are still ongoing (not hired or refused)")
+    all_application_count = fields.Integer(compute='_compute_all_application_count', string="All Application Count",
+        groups="hr.group_hr_user")
     new_application_count = fields.Integer(
-        compute='_compute_new_application_count', string="New Application",
+        compute='_compute_new_application_count', string="New Application", groups="hr.group_hr_user",
         help="Number of applications that are new in the flow (typically at first step of the flow)")
     old_application_count = fields.Integer(
-        compute='_compute_old_application_count', string="Old Application")
-    applicant_hired = fields.Integer(compute='_compute_applicant_hired', string="Applicants Hired")
+        compute='_compute_old_application_count', string="Old Application", groups="hr.group_hr_user")
+    applicant_hired = fields.Integer(compute='_compute_applicant_hired', string="Applicants Hired", groups="hr.group_hr_user")
     manager_id = fields.Many2one(
         'hr.employee', related='department_id.manager_id', string="Department Manager",
-        readonly=True, store=True)
-    document_ids = fields.One2many('ir.attachment', compute='_compute_document_ids', string="Documents", readonly=True)
-    documents_count = fields.Integer(compute='_compute_document_ids', string="Document Count")
-    employee_count = fields.Integer(compute='_compute_employee_count')
-    alias_id = fields.Many2one(help="Email alias for this job position. New emails will automatically create new applicants for this job position.")
-    color = fields.Integer("Color Index")
-    is_favorite = fields.Boolean(compute='_compute_is_favorite', inverse='_inverse_is_favorite')
-    favorite_user_ids = fields.Many2many('res.users', 'job_favorite_user_rel', 'job_id', 'user_id', default=_get_default_favorite_user_ids)
+        readonly=True, store=True, groups="hr.group_hr_user")
+    document_ids = fields.One2many('ir.attachment', compute='_compute_document_ids', string="Documents", readonly=True, groups="hr.group_hr_user")
+    documents_count = fields.Integer(compute='_compute_document_ids', string="Document Count", groups="hr.group_hr_user")
+    employee_count = fields.Integer(compute='_compute_employee_count', groups="hr.group_hr_user")
+    alias_id = fields.Many2one(help="Email alias for this job position. New emails will automatically create new applicants for this job position.", groups="hr.group_hr_user")
+    color = fields.Integer("Color Index", groups="hr.group_hr_user")
+    is_favorite = fields.Boolean(compute='_compute_is_favorite', inverse='_inverse_is_favorite', groups="hr.group_hr_user")
+    favorite_user_ids = fields.Many2many('res.users', 'job_favorite_user_rel', 'job_id', 'user_id', default=_get_default_favorite_user_ids, groups="hr.group_hr_user")
     interviewer_ids = fields.Many2many(
         "res.users",
         domain="[('id', 'in', allowed_user_ids)]",
         string="Interviewers",
+        groups="hr.group_hr_user",
         help="The Interviewers set on the job position can see all Applicants in it. They have access to the information, the attachments, the meeting management and they can refuse him. You don't need to have Recruitment rights to be set as an interviewer.",
     )
-    extended_interviewer_ids = fields.Many2many('res.users', 'hr_job_extended_interviewer_res_users', compute='_compute_extended_interviewer_ids', store=True)
-    industry_id = fields.Many2one('res.partner.industry', 'Industry', tracking=True)
-    expected_degree = fields.Many2one("hr.recruitment.degree")
+    extended_interviewer_ids = fields.Many2many('res.users', 'hr_job_extended_interviewer_res_users', compute='_compute_extended_interviewer_ids', store=True, groups="hr.group_hr_user")
+    industry_id = fields.Many2one('res.partner.industry', 'Industry', tracking=True, groups="hr.group_hr_user")
+    expected_degree = fields.Many2one("hr.recruitment.degree", groups="hr.group_hr_user")
 
-    activity_count = fields.Integer(compute='_compute_activities')
+    activity_count = fields.Integer(compute='_compute_activities', groups="hr.group_hr_user")
 
-    job_properties = fields.Properties('Properties', definition='company_id.job_properties_definition')
+    job_properties = fields.Properties('Properties', definition='company_id.job_properties_definition', groups="hr.group_hr_user")
 
-    applicant_properties_definition = fields.PropertiesDefinition('Applicant Properties')
+    applicant_properties_definition = fields.PropertiesDefinition('Applicant Properties', groups="hr.group_hr_user")
     no_of_hired_employee = fields.Integer(
         compute='_compute_no_of_hired_employee',
-        string='Hired', copy=False,
+        string='Hired', copy=False, groups="hr.group_hr_user",
         help='Number of hired employees for this job position during recruitment phase.',
         store=True)
 
-    job_source_ids = fields.One2many('hr.recruitment.source', 'job_id')
+    job_source_ids = fields.One2many('hr.recruitment.source', 'job_id', groups="hr.group_hr_user")
 
     @api.depends('application_ids.date_closed')
     def _compute_no_of_hired_employee(self):
