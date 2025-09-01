@@ -73,9 +73,9 @@ class MicrosoftOutlookMixin(models.AbstractModel):
         if not self.env.is_admin():
             raise AccessError(_('Only the administrator can link an Outlook mail server.'))
 
-        email = email_normalize(self[self._email_field])
+        email_normalized = email_normalize(self[self._email_field])
 
-        if not email:
+        if not email_normalized:
             raise UserError(_('Please enter a valid email address.'))
 
         Config = self.env['ir.config_parameter'].sudo()
@@ -91,12 +91,12 @@ class MicrosoftOutlookMixin(models.AbstractModel):
             db_uuid = self.env['ir.config_parameter'].sudo().get_param('database.uuid')
 
             # final callback URL that will receive the token from IAP
-            callback_url = url_join(self.get_base_url(), '/microsoft_outlook/iap_confirm')
-            callback_url += '?' + url_encode({
+            callback_params = url_encode({
                 'model': self._name,
                 'rec_id': self.id,
                 'csrf_token': self._get_outlook_csrf_token(),
             })
+            callback_url = url_join(self.get_base_url(), f'/microsoft_outlook/iap_confirm?{callback_params}')
 
             try:
                 response = requests.get(
