@@ -1,4 +1,5 @@
 import { BuilderAction } from "@html_builder/core/builder_action";
+import { removePaddingClasses } from "@html_builder/utils/utils";
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 
@@ -18,7 +19,17 @@ class RatingOptionPlugin extends Plugin {
             ActiveIconsNumberAction,
             TotalIconsNumberAction,
         },
+        on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
     };
+
+    onSnippetDropped({ snippetEl, dragState }) {
+        if (snippetEl.matches(".s_rating")) {
+            // Remove the padding when dropped as a grid item.
+            if (dragState.draggedEl.classList.contains("o_grid_item")) {
+                removePaddingClasses(snippetEl);
+            }
+        }
+    }
 }
 
 export class SetIconsAction extends BuilderAction {

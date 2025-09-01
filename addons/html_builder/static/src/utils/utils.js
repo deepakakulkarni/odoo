@@ -196,3 +196,14 @@ export function removePlugins(plugins, pluginsToRemove) {
 export function isSmallInteger(value) {
     return /^-?[0-9]{1,15}$/.test(value);
 }
+
+/**
+ * Removes the ptx|pbx padding classes of the given element.
+ *
+ * @param {HTMLElement} el the element
+ */
+export function removePaddingClasses(el) {
+    const regex = /^((pt|pb)\d{1,3})/;
+    const paddingClasses = [...el.classList].filter((c) => regex.test(c));
+    el.classList.remove(...paddingClasses);
+}
