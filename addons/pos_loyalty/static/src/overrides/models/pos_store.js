@@ -218,8 +218,8 @@ patch(PosStore.prototype, {
                         pointsCount[key]--;
                     }
                 });
-
-                for (const pa of newPointsAdded) {
+                const sortedNewPointsAdded = newPointsAdded.sort((a, b) => a.points - b.points);
+                for (const pa of sortedNewPointsAdded) {
                     const coupon = await this.couponForProgram(program);
                     const couponPointChange = {
                         points: pa.points,
@@ -234,7 +234,14 @@ patch(PosStore.prototype, {
                         couponPointChange.expiration_date = serializeDate(
                             luxon.DateTime.now().plus({ year: 1 })
                         );
-                        couponPointChange.code = order.get_selected_orderline()?.gift_code;
+                        const giftLine = order.lines
+                            .filter((line) => !!line.gift_code && !line.already_used)
+                            .sort((a, b) => a.price_subtotal - b.price_subtotal);
+                        if (giftLine.length > 0) {
+                            giftLine[0].already_used = true;
+                        }
+                        couponPointChange.code =
+                            order.get_selected_orderline()?.gift_code || giftLine?.[0]?.gift_code;
                         couponPointChange.partner_id = order.get_partner()?.id;
                     }
 
