@@ -1,21 +1,28 @@
-# -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 import base64
+import contextlib
 import hashlib
 import io
+import logging
 import os
-import contextlib
+import threading
 from unittest.mock import patch
 
 from PIL import Image
 
-from odoo.api import SUPERUSER_ID
+import odoo
+import odoo.orm.environments
+from odoo.api import SUPERUSER_ID, Environment
 from odoo.exceptions import AccessError, ValidationError
-from odoo.addons.base.models.ir_attachment import IrAttachment
-from odoo.addons.base.tests.common import TransactionCaseWithUserDemo
+from odoo.modules.registry import Registry
+from odoo.tests import BaseCase, get_db_name, tagged
 from odoo.tools import mute_logger
 from odoo.tools.image import image_to_base64
 
+from odoo.addons.base.models.ir_attachment import IrAttachment
+from odoo.addons.base.tests.common import TransactionCaseWithUserDemo
+
+logger = logging.getLogger(__name__)
 HASH_SPLIT = 2      # FIXME: testing implementations detail is not a good idea
 
 
@@ -281,6 +288,86 @@ class TestIrAttachment(TransactionCaseWithUserDemo):
                 [('id', 'in', main_partner.ids)], ['image_128']
             )
             self.assertEqual(patch_file_read.call_count, 0)
+
+
+@tagged('-standard', '-at_install', 'post_install', 'database_breaking')
+class TestIrAttachmentConcurrency(BaseCase):
+    def test_attachment_concurrency_create_gc(self):
+        # Control the execution flow of two threads to reproduce a race
+        # condition.
+        registry = Registry(get_db_name())
+        IrAttachment = registry['ir.attachment']
+        unique = os.urandom(32)
+        attachment = None
+        thread_ok = None
+
+        @self.addCleanup
+        def _unlink():
+            if attachment is None:
+                return
+            with registry.cursor() as cr:
+                cr.transaction = odoo.orm.environments.Transaction(registry)
+                env = Environment(cr, SUPERUSER_ID, {})
+                env[IrAttachment._name].browse(attachment.id).exists().unlink()
+
+        real_create = odoo.models.BaseModel.create
+        real_unsafe_gc = IrAttachment._gc_file_store_unsafe
+
+        signal_gc = threading.Event()
+        signal_create = threading.Event()
+
+        def fake_create(*args, **kwargs):
+            logger.debug("set signal_gc")
+            signal_gc.set()
+            logger.debug("wait signal_create")
+            self.assertTrue(signal_create.wait(timeout=1))
+            logger.debug("got signal_create")
+            return real_create(*args, **kwargs)
+
+        def fake_unsafe_gc(*args, **kwargs):
+            logger.debug("wait signal_gc")
+            self.assertTrue(signal_gc.wait(timeout=1))
+            logger.debug("got signal_gc")
+            ret = real_unsafe_gc(*args, **kwargs)
+            logger.debug("set signal_create")
+            signal_create.set()
+            return ret
+
+        def thread():
+            nonlocal thread_ok
+            try:
+                with registry.cursor() as cr:
+                    cr.transaction = odoo.orm.environments.Transaction(registry)
+                    env = Environment(cr, SUPERUSER_ID, {})
+                    with patch.object(IrAttachment, '_gc_file_store_unsafe', fake_unsafe_gc):
+                        env[IrAttachment._name]._gc_file_store()
+            except Exception:  # noqa: BLE001
+                thread_ok = False
+                raise
+            else:
+                thread_ok = True
+
+        th = threading.Thread(target=thread)
+        th.start()
+        with registry.cursor() as cr:
+            cr.transaction = odoo.orm.environments.Transaction(registry)
+            env = Environment(cr, SUPERUSER_ID, {})
+            with patch.object(odoo.models.BaseModel, 'create', fake_create):
+                attachment = env['ir.attachment'].create({
+                    'name': f'test-ir.attachment-concurrency-{unique.hex()}',
+                    'raw': unique,
+                })
+
+        th.join(timeout=2)
+        self.assertIsNotNone(thread_ok, "thread didn't complete")
+        self.assertTrue(thread_ok, "exception occured thread")
+        self.assertIsNotNone(attachment)
+
+        with registry.cursor() as cr:
+            env = Environment(cr, SUPERUSER_ID, {})
+            attachment = env['ir.attachment'].browse(attachment.id)
+            self.assertTrue(attachment.exists())
+            self.assertEqual(attachment.raw, unique)
 
 
 class TestPermissions(TransactionCaseWithUserDemo):
