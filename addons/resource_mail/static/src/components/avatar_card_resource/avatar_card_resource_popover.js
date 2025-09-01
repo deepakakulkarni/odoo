@@ -37,7 +37,16 @@ export class AvatarCardResourcePopover extends AvatarCardPopover {
     }
 
     get fieldNames() {
-        return ["email", "im_status", "name", "phone", "resource_type", "share", "user_id"];
+        return [
+            "active",
+            "email",
+            "im_status",
+            "name",
+            "phone",
+            "resource_type",
+            "share",
+            "user_id",
+        ];
     }
 
     get name() {
