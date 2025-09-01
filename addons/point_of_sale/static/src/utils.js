@@ -198,8 +198,8 @@ export function computeProductPricelistCache(service, data = []) {
 
     for (const item of pricelistItems) {
         if (
-            (item.date_start && deserializeDate(item.date_start) > date) ||
-            (item.date_end && deserializeDate(item.date_end) < date)
+            (item.date_start && deserializeDate(item.date_start, { zone: "utc" }) > date) ||
+            (item.date_end && deserializeDate(item.date_end, { zone: "utc" }) < date)
         ) {
             continue;
         }
