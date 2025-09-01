@@ -404,7 +404,16 @@ function isElement(object) {
  * @param {Node} node
  */
 function isNodeHaving(selector, node) {
-    return !!_queryAll(selector, { root: node }).length;
+    const lastCommaIndex = selector.lastIndexOf(",");
+    const countMatch = selector.slice(lastCommaIndex + 1).match(/^\s*\{\s*count\s*:\s*(\d+)\s*\}\s*$/);
+    if (countMatch) {
+        const actualSelector = selector.slice(0, lastCommaIndex).trim();
+        const expectedCount = parseInt(countMatch[1]);
+        const results = _queryAll(actualSelector, { root: node });
+        return results.length === expectedCount;
+    }
+    const results = _queryAll(selector, { root: node });
+    return !!results.length;
 }
 
 /** @type {NodeFilter} */
