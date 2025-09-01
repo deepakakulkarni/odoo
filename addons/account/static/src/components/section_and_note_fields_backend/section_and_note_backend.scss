@@ -2,40 +2,74 @@
 // The goal of this file is to contain CSS hacks related to allowing
 // section and note on sale order and invoice.
 
-table.o_section_and_note_list_view tr.o_data_row {
-    &.o_is_line_note {
-        font-style: italic;
-    }
-    &.o_is_line_section {
-        font-weight: bold;
-        background-color: #DDDDDD;
-        --table-bg: var(--300);
-    }
-    &.o_is_line_subsection {
-        --table-bg: var(--200);
-    }
-    &.o_is_line_section, &.o_is_line_subsection {
-        border-top: 1px solid #BBB;
-        border-bottom: 1px solid #BBB;
-        .o_list_section_options {
-            width: 1px;  // to prevent the column to expand
-            button {
-                padding: 0px;
-                background: none;
-                border-style: none;
-                display: table-cell;
-                cursor: pointer;
+table.o_section_and_note_list_view {
+    --o-section-border-color: #{$gray-500};
+
+    tr {
+        &.o_is_line_note {
+            font-style: italic;
+        }
+
+        &.o_is_line_section, &.o_is_line_subsection {
+            --table-striped-bg: var(--table-bg-type);
+
+            .o_list_section_options {
+                width: 1px;  // to prevent the column to expand
+            }
+
+            .o_handle_cell .o_field_handle {
+                transition: all 0.1s ease-in-out;
+            }
+
+            &:where(:not(:hover)) .o_handle_cell .o_field_handle {
+                opacity: 0;
+            }
+
+            td[name="price_subtotal"] {
+                color: $gray-700;
             }
         }
-    }
-    &.o_is_line_note,
-    &.o_is_line_section,
-    &.o_is_line_subsection {
-        td {
-            // There is an undeterministic CSS behaviour in Chrome related to
-            // the combination of the row's and its children's borders.
-            border: none !important;
+
+        &.o_is_line_section {
+            --table-hover-bg: #{rgba($body-emphasis-color, .08)};
+            --table-bg-type: #{rgba($body-emphasis-color, .06)};
+
+            &:where(:not(.o_selected_row)) {
+                div:has(> div.o_field_product_label_section_and_note_cell) {
+                    transition: all 0.1s ease-in-out;
+                    position: absolute;
+                }
+
+                &:where(:not(:hover)) {
+                    div:has(> div.o_field_product_label_section_and_note_cell) {
+                        transform: translateX(calc((var(--body-font-size) + (#{$table-cell-padding-x-sm} * 2)) * -1));
+                    }
+                }
+            }
         }
+
+        &.o_is_line_subsection {
+            --table-hover-bg: #{rgba($body-emphasis-color, .05)};
+            --table-bg-type: #{rgba($body-emphasis-color, .03)};
+        }
+
+        &.o_is_line_note,
+        &.o_is_line_section,
+        &.o_is_line_subsection {
+            td {
+                // There is an undeterministic CSS behaviour in Chrome related to
+                // the combination of the row's and its children's borders.
+                border: none !important;
+            }
+        }
+
+        &:where(:has(+ .o_is_line_section:not(.o_dragged, .d-table-row))) {
+            border-color: var(--o-section-border-color);
+        }
+    }
+
+    &:where(:has(tbody > tr:first-child.o_is_line_section:not(.o_dragged, .d-table-row))) th {
+        border-color: var(--o-section-border-color);
     }
 }
 
