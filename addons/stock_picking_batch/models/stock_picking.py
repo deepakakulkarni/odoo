@@ -295,6 +295,24 @@ class StockPicking(models.Model):
             description_items.append(self.location_dest_id.display_name)
         return ', '.join(description_items)
 
+<<<<<<< 7b5b6e1d5e1187549085bb5443edda1b00448492
+||||||| 5b0a6e6b9008420e3562a5cb40b3f2626a8fdb9a
+    def _package_move_lines(self, batch_pack=False, move_lines_to_pack=False):
+        if batch_pack:
+            return super(StockPicking, self.batch_id.picking_ids if self.batch_id else self)._package_move_lines(batch_pack, move_lines_to_pack)
+        return super()._package_move_lines(batch_pack, move_lines_to_pack)
+
+=======
+    def _package_move_lines(self, batch_pack=False, move_lines_to_pack=False):
+        if batch_pack:
+            return super(StockPicking, self.batch_id.picking_ids if self.batch_id else self)._package_move_lines(batch_pack, move_lines_to_pack)
+        return super()._package_move_lines(batch_pack, move_lines_to_pack)
+
+    def _add_to_wave_post_picking_split_hook(self):
+        # Hook meant to be overriden
+        pass
+
+>>>>>>> a42e388268e8c51497ddd83ddb259d6984f9f7af
     def assign_batch_user(self, user_id):
         pickings = self.filtered(lambda p: p.user_id.id != user_id)
         pickings.write({'user_id': user_id})
