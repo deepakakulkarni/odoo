@@ -538,4 +538,10 @@ class TestQwebDataSnippet(TransactionCase):
         re_sql = re.compile(r'\bwebsite\b', re.IGNORECASE)
         website_queries = [q for q in actual_queries if re_sql.search(q)]
 
+<<<<<<< fbe3f5eaa925b37bf5ddf50718ac6be9e4864b1b
         self.assertEqual(len(website_queries), 18, f'Maximum queries: {18}')
+||||||| 41fb65e2901678d63e27fecf54e31551cb31e5c7
+        self.assertEqual(len(website_queries), 19, f'Maximum queries: {19}')
+=======
+        self.assertLessEqual(len(website_queries), 19, f'Maximum queries: {19}')
+>>>>>>> 8938429d48b78060caf08842206aae30512ed017
